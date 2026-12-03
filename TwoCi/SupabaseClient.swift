@@ -95,6 +95,11 @@ struct SupabaseClient {
         try await send(method: "POST", path: "rest/v1/rpc/\(function)", query: [:], body: Data("{}".utf8), decode: type)
     }
 
+    /// Calls a database function with named arguments, ignoring its result.
+    func rpc(_ function: String, params: [String: JSONValue]) async throws {
+        _ = try await sendRaw(method: "POST", path: "rest/v1/rpc/\(function)", query: [:], body: try JSONEncoder().encode(params), prefer: nil, contentType: "application/json")
+    }
+
     func rpc(_ function: String) async throws {
         _ = try await sendRaw(method: "POST", path: "rest/v1/rpc/\(function)", query: [:], body: Data("{}".utf8), prefer: nil, contentType: "application/json")
     }

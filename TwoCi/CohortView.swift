@@ -5,6 +5,7 @@ import SwiftUI
 struct CohortView: View {
     @EnvironmentObject private var store: AppStore
     @State private var isShowingComposer = false
+    @State private var path = NavigationPath()
 
     private var roster: [Member] {
         guard let cohort = store.cohort else { return [] }
@@ -12,7 +13,7 @@ struct CohortView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let cohort = store.cohort {
@@ -42,6 +43,10 @@ struct CohortView: View {
                 if let cohort = store.cohort {
                     ComposePostView(destination: .cohort(cohort.id))
                 }
+            }
+            .opensRequestedPost(on: .cohort) { id in
+                path = NavigationPath()
+                path.append(id)
             }
         }
         .background(AppTheme.navy.ignoresSafeArea())

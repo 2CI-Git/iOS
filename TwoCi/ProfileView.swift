@@ -1,6 +1,7 @@
 import PhotosUI
 import SwiftUI
 import UIKit
+import UserNotifications
 
 struct ProfileView: View {
     @EnvironmentObject private var store: AppStore
@@ -237,10 +238,35 @@ struct SettingsView: View {
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var store: AppStore
     @State private var errorMessage: String?
+    @State private var isSendingFeedback = false
+    @State private var notificationStatus: UNAuthorizationStatus?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button {
+                        isSendingFeedback = true
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Send feedback")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.ink)
+                                Text("Tell Mark what's working and what isn't.")
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.muted)
+                            }
+                        } icon: {
+                            Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                                .foregroundStyle(AppTheme.oxblood)
+                        }
+                    }
+                } footer: {
+                    Text("Or shake your phone on any tab.")
+                }
+
                 Section {
                     ForEach(store.preferences) { preference in
                         Toggle(isOn: Binding(
@@ -267,6 +293,8 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Push notifications")
+                } footer: {
+                    systemNotificationNote
                 }
 
                 Section {
@@ -274,8 +302,11 @@ struct SettingsView: View {
                         LabeledContent("Signed in as", value: email)
                     }
                     Button(role: .destructive) {
-                        authManager.signOut()
-                        dismiss()
+                        Task {
+                            await store.unregisterDevice()
+                            authManager.signOut()
+                            dismiss()
+                        }
                     } label: {
                         Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     }
@@ -289,6 +320,46 @@ struct SettingsView: View {
                 }
             }
             .saveErrorAlert($errorMessage)
+            .task(id: scenePhase) { await loadNotificationStatus() }
+            .sheet(isPresented: $isSendingFeedback) {
+                FeedbackView(screen: "Settings", source: .menu)
+            }
         }
+    }
+
+    /// The switches above only matter if iOS lets 2CI notify at all.
+    @ViewBuilder
+    private var systemNotificationNote: some View {
+        switch notificationStatus {
+        case .denied:
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Notifications are off for 2CI in your iPhone's settings, so none of these will arrive.")
+                Button("Open iPhone Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+                .tint(AppTheme.oxblood)
+            }
+        case .notDetermined:
+            VStack(alignment: .leading, spacing: 6) {
+                Text("2CI hasn't asked to send notifications yet.")
+                Button("Turn on notifications") {
+                    Task {
+                        await PushManager.shared.requestAuthorization()
+                        await loadNotificationStatus()
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+                .tint(AppTheme.oxblood)
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func loadNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 }

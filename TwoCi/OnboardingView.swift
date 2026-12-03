@@ -215,7 +215,7 @@ struct OnboardingView: View {
                 }
             case .notifications:
                 // The member's answer doesn't block entry; they're in either way.
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+                await PushManager.shared.requestAuthorization()
                 try await store.completeOnboarding()
                 return
             }
