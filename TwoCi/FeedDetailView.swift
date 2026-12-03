@@ -218,6 +218,7 @@ struct FeedDetailView: View {
 
         do {
             try await store.addReply(to: post, body: text)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             replyText = ""
             isReplyFocused = false
         } catch {

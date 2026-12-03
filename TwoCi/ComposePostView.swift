@@ -150,6 +150,7 @@ struct ComposePostView: View {
             } else {
                 try await store.createPost(kind: kind, title: title.trimmed, body: bodyText.trimmed, cohortID: destination.cohortID)
             }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
