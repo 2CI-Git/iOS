@@ -1,97 +1,142 @@
 import SwiftUI
 
+/// The member's cohort: who was in the room, and a private space only that
+/// cohort (and admins) can read and post to.
 struct CohortView: View {
-    let cohort: Cohort
+    @EnvironmentObject private var store: AppStore
+    @State private var isShowingComposer = false
+
+    private var roster: [Member] {
+        guard let cohort = store.cohort else { return [] }
+        return store.members.filter { $0.cohort?.id == cohort.id }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    BrandHeader(
-                        title: cohort.name,
-                        subtitle: "Your crew, shared history, and the thread back to the room."
-                    )
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Label(displayPlace(cohort.city), systemImage: "mappin.and.ellipse")
-                            Spacer()
-                            Text(cohort.status)
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(AppTheme.oxblood)
-                                .clipShape(Capsule())
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.navy)
-
-                        Text(cohort.scenario)
-                            .font(.title3.bold())
-                            .foregroundStyle(AppTheme.ink)
-
-                        Text(cohort.dates)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.muted)
-                    }
-                    .cardStyle()
-
-                    HStack(spacing: 12) {
-                        StatTile(value: "\(cohort.members.count)", label: "Members")
-                        StatTile(value: "\(cohort.photos)", label: "Photos")
-                        StatTile(value: "1", label: "Channel")
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Cohort channel")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.ink)
-
-                        Text("A private channel for memory, follow-ups, and the stuff that only makes sense to the people who were in the room.")
-                            .foregroundStyle(AppTheme.ink.opacity(0.82))
-
-                        Button {
-                        } label: {
-                            Label("Open channel", systemImage: "bubble.left.and.text.bubble.right.fill")
-                                .font(.headline)
-                                .foregroundStyle(AppTheme.navy)
-                        }
-                    }
-                    .cardStyle()
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Members")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.ink)
-
-                        ForEach(cohort.members) { member in
-                            MemberCard(member: member)
-                        }
+                    if let cohort = store.cohort {
+                        header(cohort)
+                        privateSpace(cohort)
+                        rosterSection
+                    } else {
+                        EmptyStateView(
+                            systemImage: "circle.hexagongrid",
+                            title: "No cohort yet",
+                            message: "Once Mark places you in a cohort, its private space shows up here."
+                        )
                     }
                 }
                 .padding(20)
             }
+            .refreshable { await store.refresh() }
             .background(AppTheme.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: UUID.self) { postID in
+                FeedDetailView(postID: postID)
+            }
+            .navigationDestination(for: Member.self) { member in
+                MemberDetailView(member: member)
+            }
+            .sheet(isPresented: $isShowingComposer) {
+                if let cohort = store.cohort {
+                    ComposePostView(destination: .cohort(cohort.id))
+                }
+            }
         }
         .background(AppTheme.navy.ignoresSafeArea())
     }
-}
 
-private struct StatTile: View {
-    let value: String
-    let label: String
+    private func header(_ cohort: CohortSummary) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Cohort \(cohort.number)")
+                .font(.caption.weight(.bold))
+                .textCase(.uppercase)
+                .tracking(1.2)
+                .foregroundStyle(AppTheme.oxblood)
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value)
-                .font(.title3.bold())
-            Text(label)
-                .font(.caption.weight(.semibold))
+            Text(displayPlace(cohort.city))
+                .font(.largeTitle.bold())
+                .foregroundStyle(AppTheme.ink)
+
+            HStack(spacing: 8) {
+                if let dates = cohort.dateRange {
+                    Label(dates, systemImage: "calendar")
+                }
+                Spacer()
+                Text(statusLabel(cohort.status))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(cohort.status == "completed" ? AppTheme.navy : AppTheme.oxblood)
+                    .clipShape(Capsule())
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppTheme.muted)
         }
-        .foregroundStyle(AppTheme.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
+    }
+
+    private func privateSpace(_ cohort: CohortSummary) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Just your cohort")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.ink)
+                    Label("Only the people who were in the room can see this.", systemImage: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.muted)
+                }
+                Spacer()
+                if store.can(.cohortPost) {
+                    Button {
+                        isShowingComposer = true
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                            .font(.headline)
+                    }
+                    .accessibilityLabel("Post to your cohort")
+                }
+            }
+
+            if store.cohortPosts.isEmpty {
+                EmptyStateView(
+                    systemImage: "lock.rectangle.stack",
+                    title: "Quiet so far",
+                    message: "Follow up on something from \(cohort.city), or check in on someone you met there."
+                )
+            } else {
+                PostList(posts: store.cohortPosts)
+            }
+        }
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var rosterSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("In the room · \(roster.count)")
+                .font(.headline)
+                .foregroundStyle(AppTheme.ink)
+                .padding(.top, 8)
+
+            ForEach(roster) { member in
+                NavigationLink(value: member) {
+                    MemberCard(member: member, showsChallenges: false)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func statusLabel(_ status: String) -> String {
+        switch status {
+        case "completed": "Alumni"
+        case "upcoming": "Upcoming"
+        case "active": "In session"
+        default: status.capitalized
+        }
     }
 }

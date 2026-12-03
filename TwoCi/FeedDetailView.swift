@@ -1,33 +1,42 @@
 import SwiftUI
+import UIKit
 
 struct FeedDetailView: View {
-    @Binding var post: FeedPost
-    let currentMember: Member
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    let postID: UUID
+
     @State private var replyText = ""
+    @State private var isSending = false
+    @State private var errorMessage: String?
+    @State private var isEditingPost = false
+    @State private var isConfirmingDelete = false
+    @State private var editingReply: FeedReply?
+    @State private var editingReplyText = ""
+    @FocusState private var isReplyFocused: Bool
 
     var body: some View {
+        Group {
+            if let post = store.post(withID: postID) {
+                content(for: post)
+            } else {
+                EmptyStateView(systemImage: "trash", title: "This post was deleted", message: "Its author or a moderator removed it.")
+                    .frame(maxHeight: .infinity)
+                    .background(AppTheme.pageBackground)
+            }
+        }
+        .saveErrorAlert($errorMessage)
+    }
+
+    private func content(for post: FeedPost) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .center, spacing: 12) {
-                        AvatarView(member: post.author, size: 56)
+                    PostAuthorHeader(post: post, avatarSize: 56)
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 8) {
-                                Text(post.author.name)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(AppTheme.ink)
-
-                                RoleBadge(role: post.author.role)
-                            }
-
-                            Text("\(post.author.title), \(post.author.company) · \(post.timestamp)")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.muted)
-                        }
+                    if post.kind == .announcement || post.kind == .prompt {
+                        LabelChip(text: post.kind.rawValue, isSelected: true)
                     }
-
-                    LabelChip(text: post.kind.rawValue, isSelected: post.kind == .prompt)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(post.title)
@@ -38,6 +47,7 @@ struct FeedDetailView: View {
                             .font(.callout)
                             .lineSpacing(3)
                             .foregroundStyle(AppTheme.ink.opacity(0.84))
+                            .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -49,59 +59,163 @@ struct FeedDetailView: View {
                         .foregroundStyle(AppTheme.ink)
 
                     if post.replies.isEmpty {
-                        Text("No replies yet.")
+                        Text("No replies yet. Be the first.")
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.muted)
                             .padding(.vertical, 8)
                     } else {
                         ForEach(post.replies) { reply in
                             ReplyRow(reply: reply)
+                                .contextMenu { replyMenu(reply, in: post) }
                         }
                     }
                 }
                 .cardStyle()
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Add Reply")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.ink)
-
-                    TextField("Share a real response", text: $replyText, axis: .vertical)
-                        .lineLimit(3...6)
-                        .textFieldStyle(.roundedBorder)
-
-                    Button {
-                        addReply()
-                    } label: {
-                        Label("Post Reply", systemImage: "arrow.up.circle.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.navy)
-                    .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if store.can(.feedReply) {
+                    replyComposer(for: post)
                 }
-                .cardStyle()
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await store.refresh() }
         .background(AppTheme.pageBackground)
-        .navigationTitle(post.kind.rawValue)
+        .navigationTitle(post.cohortID == nil ? "Post" : "Cohort post")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if store.canEdit(post) || store.canDelete(post) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if store.canEdit(post) {
+                            Button {
+                                isEditingPost = true
+                            } label: {
+                                Label("Edit post", systemImage: "pencil")
+                            }
+                        }
+                        if store.canDelete(post) {
+                            Button(role: .destructive) {
+                                isConfirmingDelete = true
+                            } label: {
+                                Label("Delete post", systemImage: "trash")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("Post options")
+                }
+            }
+        }
+        .sheet(isPresented: $isEditingPost) {
+            ComposePostView(editing: post)
+        }
+        .confirmationDialog("Delete this post?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button("Delete post", role: .destructive) {
+                Task {
+                    do {
+                        try await store.deletePost(post)
+                        dismiss()
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            }
+        } message: {
+            Text("This can't be undone.")
+        }
+        .alert("Edit reply", isPresented: Binding(get: { editingReply != nil }, set: { if !$0 { editingReply = nil } })) {
+            TextField("Reply", text: $editingReplyText, axis: .vertical)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                guard let reply = editingReply else { return }
+                let text = editingReplyText.trimmed
+                guard !text.isEmpty, text != reply.body else { return }
+                Task {
+                    do {
+                        try await store.editReply(reply, in: post, body: text)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            }
+        }
     }
 
-    private func addReply() {
-        let trimmedReply = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedReply.isEmpty else { return }
+    @ViewBuilder
+    private func replyMenu(_ reply: FeedReply, in post: FeedPost) -> some View {
+        Button {
+            UIPasteboard.general.string = reply.body
+        } label: {
+            Label("Copy", systemImage: "doc.on.doc")
+        }
+        if store.canEdit(reply) {
+            Button {
+                editingReplyText = reply.body
+                editingReply = reply
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+        }
+        if store.canDelete(reply) {
+            Button(role: .destructive) {
+                Task {
+                    do {
+                        try await store.deleteReply(reply, from: post)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
 
-        post.replies.append(
-            FeedReply(
-                id: UUID(),
-                author: currentMember,
-                body: trimmedReply,
-                timestamp: "Just now"
-            )
-        )
-        replyText = ""
+    private func replyComposer(for post: FeedPost) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextField("Write a reply", text: $replyText, axis: .vertical)
+                .lineLimit(3...8)
+                .textFieldStyle(.roundedBorder)
+                .focused($isReplyFocused)
+                .disabled(isSending)
+
+            Button {
+                Task { await sendReply(to: post) }
+            } label: {
+                HStack {
+                    if isSending {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "arrow.up.circle.fill")
+                    }
+                    Text(isSending ? "Posting" : "Post reply")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AppTheme.navy)
+            .disabled(replyText.trimmed.isEmpty || isSending)
+        }
+        .cardStyle()
+    }
+
+    private func sendReply(to post: FeedPost) async {
+        let text = replyText.trimmed
+        guard !text.isEmpty else { return }
+
+        isSending = true
+        defer { isSending = false }
+
+        do {
+            try await store.addReply(to: post, body: text)
+            replyText = ""
+            isReplyFocused = false
+        } catch {
+            // The draft stays in the box, so nothing typed is lost.
+            errorMessage = error.localizedDescription
+        }
     }
 }
 
@@ -118,7 +232,7 @@ private struct ReplyRow: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.ink)
 
-                    Text(reply.timestamp)
+                    Text(reply.isEdited ? "\(reply.timestamp) · edited" : reply.timestamp)
                         .font(.caption)
                         .foregroundStyle(AppTheme.muted)
                 }
@@ -128,7 +242,10 @@ private struct ReplyRow: View {
                     .foregroundStyle(AppTheme.ink.opacity(0.84))
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
     }
 }

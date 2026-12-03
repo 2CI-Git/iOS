@@ -1,44 +1,51 @@
 import SwiftUI
 
 struct DirectoryView: View {
-    let members: [Member]
-    @State private var selectedFilter = DirectoryFilter.function
-    @State private var selectedValue = "All"
+    @EnvironmentObject private var store: AppStore
+    @State private var selectedFilter = DirectoryFilter.cohort
+    @State private var selectedValue: String?
+    @State private var searchText = ""
 
-    var filterOptions: [String] {
-        let values: [String]
-
+    private var filterOptions: [String] {
         switch selectedFilter {
-        case .function:
-            values = members.map(\.function)
-        case .city:
-            values = members.map(\.city)
         case .cohort:
-            values = members.map(\.cohort)
-        case .affinity:
-            values = members.flatMap { $0.labels.map(\.name) }
+            let cohorts = Set(store.members.compactMap(\.cohort)).sorted { $0.number < $1.number }
+            var options = cohorts.map(\.shortLabel)
+            if store.members.contains(where: { $0.role == .council }) { options.append("Council") }
+            return options
+        case .area:
+            return Array(Set(store.members.map(\.areaOrCity).filter { !$0.isEmpty })).sorted()
+        case .challenge:
+            return store.sharedChallenges.map(\.name)
         }
-
-        return ["All"] + Array(Set(values)).sorted()
     }
 
-    var filteredMembers: [Member] {
-        if selectedValue == "All" {
-            return members
-        }
+    private var filteredMembers: [Member] {
+        var result = store.members
 
-        switch selectedFilter {
-        case .function:
-            return members.filter { $0.function == selectedValue }
-        case .city:
-            return members.filter { $0.city == selectedValue }
-        case .cohort:
-            return members.filter { $0.cohort == selectedValue }
-        case .affinity:
-            return members.filter { member in
-                member.labels.contains { $0.name == selectedValue }
+        if let selectedValue {
+            switch selectedFilter {
+            case .cohort:
+                result = result.filter {
+                    selectedValue == "Council" ? $0.role == .council : $0.cohort?.shortLabel == selectedValue
+                }
+            case .area:
+                result = result.filter { $0.areaOrCity == selectedValue }
+            case .challenge:
+                result = result.filter { $0.challenges.contains { $0.name == selectedValue } }
             }
         }
+
+        let query = searchText.trimmed
+        if !query.isEmpty {
+            result = result.filter {
+                $0.name.localizedCaseInsensitiveContains(query)
+                    || $0.company.localizedCaseInsensitiveContains(query)
+                    || $0.title.localizedCaseInsensitiveContains(query)
+            }
+        }
+
+        return result
     }
 
     var body: some View {
@@ -47,36 +54,31 @@ struct DirectoryView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     BrandHeader(
                         title: "Directory",
-                        subtitle: "Find the member who has seen the version of the problem you are in."
+                        subtitle: "Find the member who has seen the version of the problem you're in."
                     )
 
-                    Picker("Filter", selection: $selectedFilter) {
+                    Picker("Filter by", selection: $selectedFilter) {
                         ForEach(DirectoryFilter.allCases) { filter in
                             Text(filter.rawValue).tag(filter)
                         }
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: selectedFilter) {
-                        selectedValue = "All"
+                        selectedValue = nil
                     }
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(filterOptions, id: \.self) { value in
-                                Button {
-                                    selectedValue = value
-                                } label: {
-                                    LabelChip(text: value, isSelected: selectedValue == value)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
+                    filterChips
+
+                    if filteredMembers.isEmpty {
+                        EmptyStateView(
+                            systemImage: "person.2.slash",
+                            title: "No one matches",
+                            message: "Try another filter, or clear your search."
+                        )
                     }
 
                     ForEach(filteredMembers) { member in
-                        NavigationLink {
-                            MemberDetailView(member: member)
-                        } label: {
+                        NavigationLink(value: member) {
                             MemberCard(member: member)
                         }
                         .buttonStyle(.plain)
@@ -84,125 +86,235 @@ struct DirectoryView: View {
                 }
                 .padding(20)
             }
+            .searchable(text: $searchText, prompt: "Name, company, or title")
+            .refreshable { await store.refresh() }
             .background(AppTheme.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: Member.self) { member in
+                MemberDetailView(member: member)
+            }
         }
         .background(AppTheme.navy.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private var filterChips: some View {
+        if selectedFilter == .challenge && filterOptions.isEmpty {
+            Text("Challenges appear here once three or more members share one.")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.muted)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    chip("Everyone", isSelected: selectedValue == nil) { selectedValue = nil }
+                    ForEach(filterOptions, id: \.self) { value in
+                        chip(selectedFilter == .area ? displayPlace(value) : value, isSelected: selectedValue == value) {
+                            selectedValue = value
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func chip(_ text: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            LabelChip(text: text, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 private enum DirectoryFilter: String, CaseIterable, Identifiable {
-    case function = "Function"
-    case city = "City"
     case cohort = "Cohort"
-    case affinity = "Affinity"
+    case area = "Area"
+    case challenge = "Challenge"
 
     var id: String { rawValue }
 }
 
 struct MemberCard: View {
+    @EnvironmentObject private var store: AppStore
     let member: Member
+    var showsChallenges = true
+
+    /// Only challenges shared by three or more members show on cards.
+    private var visibleChallenges: [String] {
+        let shared = Set(store.sharedChallenges.map(\.id))
+        return member.challenges.filter { shared.contains($0.id) }.map(\.name)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             AvatarView(member: member, size: 56)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(member.name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.ink)
                     Spacer()
-                    RoleBadge(role: member.role)
+                    if member.role != .member {
+                        RoleBadge(role: member.role)
+                    }
                 }
 
-                Text("\(member.title), \(member.company)")
-                    .font(.callout)
-                    .foregroundStyle(AppTheme.muted)
+                if !member.titleLine.isEmpty {
+                    Text(member.titleLine)
+                        .font(.callout)
+                        .foregroundStyle(AppTheme.muted)
+                }
 
-                Text("\(displayPlace(member.city)) · \(displayPlace(member.cohort))")
+                Text([displayPlace(member.place), member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.navy)
 
-                FlowLayout(items: member.labels.map(\.name))
+                if showsChallenges && !visibleChallenges.isEmpty {
+                    FlowLayout(items: visibleChallenges)
+                        .padding(.top, 2)
+                }
             }
         }
         .cardStyle()
+        .accessibilityElement(children: .combine)
     }
 }
 
 struct MemberDetailView: View {
+    @EnvironmentObject private var store: AppStore
     let member: Member
 
+    /// The freshest copy, so edits to your own profile show immediately.
+    private var current: Member {
+        store.members.first { $0.id == member.id } ?? member
+    }
+
     var body: some View {
+        let member = current
+
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 16) {
                         AvatarView(member: member, size: 76)
 
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text(member.name)
                                 .font(.title3.bold())
                                 .foregroundStyle(AppTheme.ink)
 
-                            Text("\(member.title), \(member.company)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.ink.opacity(0.82))
+                            if !member.titleLine.isEmpty {
+                                Text(member.titleLine)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.ink.opacity(0.82))
+                            }
 
-                            RoleBadge(role: member.role)
+                            if member.role != .member {
+                                RoleBadge(role: member.role)
+                            }
                         }
                     }
-                }
-                .cardStyle()
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Role & Context")
-                        .font(.headline)
-
-                    ProfileFactRow(label: "Company", value: member.company)
-                    ProfileFactRow(label: "City", value: displayPlace(member.city))
-                    ProfileFactRow(label: "Cohort", value: displayPlace(member.cohort))
-                    ProfileFactRow(label: "Function", value: member.function)
-                }
-                .cardStyle()
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("2CI layer")
-                        .font(.headline)
-
-                    Text(member.challenge)
-                        .font(.callout)
-                        .foregroundStyle(AppTheme.ink.opacity(0.82))
-
-                    FlowLayout(items: member.labels.map(\.name))
-                }
-                .cardStyle()
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Contact")
-                        .font(.headline)
-
-                    Text("Members control what contact paths are visible. Direct messages and SMS will route through member preferences when those integrations are live.")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.muted)
-
-                    Link(destination: URL(string: "mailto:\(member.email)")!) {
-                        ContactActionRow(title: "Email", detail: member.email, systemImage: "envelope.fill")
+                    if !member.headline.isEmpty {
+                        Text(member.headline)
+                            .font(.callout)
+                            .italic()
+                            .foregroundStyle(AppTheme.ink.opacity(0.82))
                     }
-                    .buttonStyle(.plain)
-
-                    ContactActionRow(title: "Message", detail: "Coming in the messaging slice", systemImage: "bubble.left.and.bubble.right.fill", isEnabled: false)
-
-                    ContactActionRow(title: "SMS", detail: "Hidden until member enables phone visibility", systemImage: "message.fill", isEnabled: false)
                 }
                 .cardStyle()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if !member.place.isEmpty {
+                        ProfileFactRow(label: "City", value: displayPlace(member.place))
+                    }
+                    if !member.cohortLabel.isEmpty {
+                        ProfileFactRow(label: "Cohort", value: member.cohortLabel)
+                    }
+                    if !member.function.isEmpty {
+                        ProfileFactRow(label: "Function", value: member.function)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardStyle()
+
+                if !member.challenges.isEmpty || !member.goals.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if !member.challenges.isEmpty {
+                            PickSection(title: "The hard thing right now", items: member.challenges.map(\.name))
+                        }
+                        if !member.goals.isEmpty {
+                            PickSection(title: "Working toward", items: member.goals.map(\.name))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardStyle()
+                }
+
+                contactSection(member)
             }
             .padding(20)
         }
         .background(AppTheme.pageBackground)
-        .navigationTitle("Profile")
+        .navigationTitle(member.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func contactSection(_ member: Member) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Get in touch")
+                .font(.headline)
+
+            if let url = URL(string: "mailto:\(member.email)") {
+                Link(destination: url) {
+                    ContactActionRow(title: "Email", detail: member.email, systemImage: "envelope.fill")
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let phone = member.phone {
+                let digits = phone.filter { $0.isNumber || $0 == "+" }
+                if let call = URL(string: "tel:\(digits)") {
+                    Link(destination: call) {
+                        ContactActionRow(title: "Call", detail: phone, systemImage: "phone.fill")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let text = URL(string: "sms:\(digits)") {
+                    Link(destination: text) {
+                        ContactActionRow(title: "Text", detail: phone, systemImage: "message.fill")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if let linkedIn = URL(string: member.linkedinURL), !member.linkedinURL.isEmpty, linkedIn.scheme?.hasPrefix("http") == true {
+                Link(destination: linkedIn) {
+                    ContactActionRow(title: "LinkedIn", detail: "View profile", systemImage: "person.text.rectangle")
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+}
+
+struct PickSection: View {
+    let title: String
+    let items: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .textCase(.uppercase)
+                .tracking(0.8)
+                .foregroundStyle(AppTheme.muted)
+            FlowLayout(items: items)
+        }
     }
 }
 
@@ -228,19 +340,18 @@ private struct ContactActionRow: View {
     let title: String
     let detail: String
     let systemImage: String
-    var isEnabled = true
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.headline)
-                .foregroundStyle(isEnabled ? AppTheme.navy : AppTheme.muted)
+                .foregroundStyle(AppTheme.navy)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isEnabled ? AppTheme.ink : AppTheme.muted)
+                    .foregroundStyle(AppTheme.ink)
 
                 Text(detail)
                     .font(.caption)
@@ -249,26 +360,72 @@ private struct ContactActionRow: View {
 
             Spacer()
 
-            if isEnabled {
-                Image(systemName: "arrow.up.forward")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(AppTheme.navy)
-            }
+            Image(systemName: "arrow.up.forward")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(AppTheme.navy)
         }
         .padding(12)
-        .background((isEnabled ? AppTheme.powderBlue : AppTheme.muted).opacity(isEnabled ? 0.18 : 0.08))
+        .background(AppTheme.powderBlue.opacity(0.18))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
+/// Chips that wrap onto as many lines as they need.
 struct FlowLayout: View {
     let items: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        WrappingStack(spacing: 6) {
             ForEach(items, id: \.self) { item in
                 LabelChip(text: item)
             }
         }
+    }
+}
+
+struct WrappingStack: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if needed > width && !rows[rows.count - 1].indices.isEmpty {
+                rows.append(Row())
+            }
+            var row = rows[rows.count - 1]
+            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows.filter { !$0.indices.isEmpty }
     }
 }

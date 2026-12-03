@@ -1,128 +1,278 @@
+import PhotosUI
 import SwiftUI
+import UIKit
 
 struct ProfileView: View {
-    let member: Member
-    @Binding var preferences: [NotificationPreference]
+    @EnvironmentObject private var store: AppStore
+    @State private var isEditing = false
     @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    BrandHeader(
-                        title: "Your 2CI",
-                        subtitle: "The profile layer LinkedIn does not know how to ask for."
-                    )
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(spacing: 16) {
-                            AvatarView(member: member, size: 72)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(member.name)
-                                    .font(.title3.bold())
-                                Text("\(member.title), \(member.company)")
-                                    .font(.callout)
-                                    .foregroundStyle(AppTheme.muted)
-                            }
-                        }
-
-                        Text(member.challenge)
-                            .font(.callout)
-                            .foregroundStyle(AppTheme.ink.opacity(0.82))
-
-                        FlowLayout(items: member.labels.map(\.name))
-                    }
-                    .cardStyle()
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Coaching")
-                            .font(.headline)
-                        Text("Monthly 1:1 with Mark is part of the program. This will deep-link to Calendly when the integration is live.")
-                            .foregroundStyle(AppTheme.ink.opacity(0.82))
-
-                        Button {
-                        } label: {
-                            Label("Schedule with Mark", systemImage: "calendar.badge.plus")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(AppTheme.oxblood)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        }
-                    }
-                    .cardStyle()
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Notifications")
-                            .font(.headline)
-
-                        ForEach(preferences) { preference in
-                            HStack(alignment: .center, spacing: 12) {
-                                Image(systemName: preference.isEnabled ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(preference.isEnabled ? AppTheme.navy : AppTheme.muted)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(preference.title)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(preference.channels)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.muted)
-                                }
-                                Spacer()
-                            }
-                        }
-                    }
-                    .cardStyle()
+            Group {
+                if let member = store.currentMember {
+                    MemberDetailView(member: member)
+                } else {
+                    ProgressView()
                 }
-                .padding(20)
             }
-            .background(AppTheme.pageBackground)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if store.can(.profileEdit) {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Edit") { isEditing = true }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isShowingSettings = true
                     } label: {
                         Image(systemName: "gearshape.fill")
                     }
-                    .accessibilityLabel("Profile settings")
+                    .accessibilityLabel("Settings")
                 }
             }
+            .sheet(isPresented: $isEditing) {
+                ProfileEditView()
+            }
             .sheet(isPresented: $isShowingSettings) {
-                ProfileSettingsView(preferences: $preferences)
+                SettingsView()
             }
         }
         .background(AppTheme.navy.ignoresSafeArea())
     }
 }
 
-private struct ProfileSettingsView: View {
+struct ProfileEditView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var store: AppStore
+
+    @State private var draft: Member?
+    @State private var phone = ""
+    @State private var hidePhone = false
+    @State private var challenges: [AffinityLabel] = []
+    @State private var goals: [Goal] = []
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let binding = Binding($draft) {
+                    VStack(alignment: .leading, spacing: 24) {
+                        PhotoPickerRow(member: binding.wrappedValue)
+
+                        ProfileFieldsForm(draft: binding)
+
+                        EditSection(title: "Contact") {
+                            PhoneFields(phone: $phone, hidePhone: $hidePhone)
+                        }
+
+                        EditSection(title: "The hard thing right now", subtitle: "Pick up to \(PickLimits.challenges).") {
+                            PickListView(options: store.challengeOptions, limit: PickLimits.challenges, name: \.name, selection: $challenges)
+                        }
+
+                        EditSection(title: "What you're working toward", subtitle: "Pick up to \(PickLimits.goals).") {
+                            PickListView(options: store.goalOptions, limit: PickLimits.goals, name: \.name, selection: $goals)
+                        }
+                    }
+                    .padding(20)
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(AppTheme.pageBackground)
+            .navigationTitle("Edit profile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .disabled(isSaving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isSaving {
+                        ProgressView()
+                    } else {
+                        Button("Save") { Task { await save() } }
+                            .fontWeight(.semibold)
+                            .disabled(draft.map { !ProfileFieldsForm.isComplete($0) } ?? true)
+                    }
+                }
+            }
+            .interactiveDismissDisabled(isSaving)
+            .saveErrorAlert($errorMessage)
+            .onAppear(perform: loadDraft)
+        }
+    }
+
+    private func loadDraft() {
+        guard draft == nil, let me = store.currentMember else { return }
+        draft = me
+        phone = me.phone ?? ""
+        hidePhone = me.hidePhone
+        challenges = me.challenges
+        goals = me.goals
+    }
+
+    private func save() async {
+        guard let draft, let me = store.currentMember else { return }
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            try await store.saveProfile(draft)
+            if phone.trimmed != (me.phone ?? "") || hidePhone != me.hidePhone {
+                try await store.savePhone(phone, hidden: hidePhone)
+            }
+            if challenges.map(\.id) != me.challenges.map(\.id) {
+                try await store.saveChallenges(challenges)
+            }
+            if goals.map(\.id) != me.goals.map(\.id) {
+                try await store.saveGoals(goals)
+            }
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+struct EditSection<Content: View>: View {
+    let title: String
+    var subtitle: String?
+    let content: Content
+
+    init(title: String, subtitle: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.subtitle = subtitle
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.ink)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.muted)
+                }
+            }
+            content
+        }
+    }
+}
+
+/// Shows the member's photo and uploads a new one as soon as it's picked.
+struct PhotoPickerRow: View {
+    @EnvironmentObject private var store: AppStore
+    let member: Member
+    @State private var selection: PhotosPickerItem?
+    @State private var isUploading = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        HStack(spacing: 16) {
+            AvatarView(member: store.currentMember ?? member, size: 76)
+                .overlay {
+                    if isUploading {
+                        Circle().fill(.black.opacity(0.35))
+                        ProgressView().tint(.white)
+                    }
+                }
+
+            PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
+                Text(member.avatarURL.isEmpty ? "Add a photo" : "Change photo")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .disabled(isUploading)
+
+            Spacer()
+        }
+        .onChange(of: selection) { _, item in
+            guard let item else { return }
+            Task { await upload(item) }
+        }
+        .saveErrorAlert($errorMessage)
+    }
+
+    private func upload(_ item: PhotosPickerItem) async {
+        isUploading = true
+        defer {
+            isUploading = false
+            selection = nil
+        }
+
+        do {
+            guard
+                let data = try await item.loadTransferable(type: Data.self),
+                let image = UIImage(data: data),
+                let jpeg = image.resizedForAvatar().jpegData(compressionQuality: 0.85)
+            else {
+                errorMessage = "That photo couldn't be read. Try a different one."
+                return
+            }
+            try await store.uploadAvatar(jpegData: jpeg)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private extension UIImage {
+    /// A square-ish 800px image: sharp on any screen, small to upload.
+    func resizedForAvatar(maxSide: CGFloat = 800) -> UIImage {
+        let scale = min(1, maxSide / max(size.width, size.height))
+        let target = CGSize(width: size.width * scale, height: size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: target))
+        }
+    }
+}
+
+struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var authManager: AuthManager
-    @Binding var preferences: [NotificationPreference]
+    @EnvironmentObject private var store: AppStore
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    ForEach($preferences) { $preference in
-                        Toggle(isOn: $preference.isEnabled) {
+                    ForEach(store.preferences) { preference in
+                        Toggle(isOn: Binding(
+                            get: { preference.isEnabled },
+                            set: { enabled in
+                                Task {
+                                    do {
+                                        try await store.setPreference(preference.topic, enabled: enabled)
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                    }
+                                }
+                            }
+                        )) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(preference.title)
+                                Text(preference.topic.title)
                                     .font(.subheadline.weight(.semibold))
-
-                                Text(preference.channels)
+                                Text(preference.topic.detail)
                                     .font(.caption)
                                     .foregroundStyle(AppTheme.muted)
                             }
                         }
-                        .tint(AppTheme.navy)
+                        .tint(AppTheme.oxblood)
                     }
                 } header: {
-                    Text("Notifications")
+                    Text("Push notifications")
                 }
 
                 Section {
+                    if let email = store.currentMember?.email {
+                        LabeledContent("Signed in as", value: email)
+                    }
                     Button(role: .destructive) {
                         authManager.signOut()
                         dismiss()
@@ -135,11 +285,10 @@ private struct ProfileSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
+                    Button("Done") { dismiss() }
                 }
             }
+            .saveErrorAlert($errorMessage)
         }
     }
 }

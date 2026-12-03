@@ -17,7 +17,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CFBundleDisplayName</key>
-	<string>2Ci</string>
+	<string>2CI</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

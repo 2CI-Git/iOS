@@ -1,25 +1,26 @@
 import SwiftUI
 
 struct FeedView: View {
-    @Binding var posts: [FeedPost]
-    let currentMember: Member
+    @EnvironmentObject private var store: AppStore
     @State private var isShowingComposer = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ForEach($posts) { $post in
-                        NavigationLink {
-                            FeedDetailView(post: $post, currentMember: currentMember)
-                        } label: {
-                            FeedPostCard(post: post)
-                        }
-                        .buttonStyle(.plain)
+                    if store.feedPosts.isEmpty {
+                        EmptyStateView(
+                            systemImage: "text.bubble",
+                            title: "Nothing here yet",
+                            message: "Ask the network a question or share something worth reading. The first post sets the tone."
+                        )
                     }
+
+                    PostList(posts: store.feedPosts)
                 }
                 .padding(20)
             }
+            .refreshable { await store.refresh() }
             .background(AppTheme.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(AppTheme.pageBackground, for: .navigationBar)
@@ -33,49 +34,100 @@ struct FeedView: View {
                         .accessibilityLabel("2CI")
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isShowingComposer = true
-                    } label: {
-                        Image(systemName: "square.and.pencil")
+                if store.can(.feedPost) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            isShowingComposer = true
+                        } label: {
+                            Image(systemName: "square.and.pencil")
+                        }
+                        .accessibilityLabel("New post")
                     }
-                    .accessibilityLabel("Create post")
                 }
             }
+            .navigationDestination(for: UUID.self) { postID in
+                FeedDetailView(postID: postID)
+            }
             .sheet(isPresented: $isShowingComposer) {
-                ComposePostView(author: currentMember) { post in
-                    posts.insert(post, at: 0)
-                }
+                ComposePostView(destination: .feed)
             }
         }
         .background(AppTheme.pageBackground.ignoresSafeArea())
     }
 }
 
-private struct FeedPostCard: View {
+/// Post cards with edit and delete on long-press. Used by the feed and the
+/// cohort space; the enclosing NavigationStack routes a post id to its detail.
+struct PostList: View {
+    @EnvironmentObject private var store: AppStore
+    let posts: [FeedPost]
+
+    @State private var editingPost: FeedPost?
+    @State private var deletingPost: FeedPost?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        // A VStack, not a bare ForEach: modifiers on a ForEach would attach a
+        // sheet and dialog to every row.
+        VStack(alignment: .leading, spacing: 16) {
+        ForEach(posts) { post in
+            NavigationLink(value: post.id) {
+                FeedPostCard(post: post)
+            }
+            .buttonStyle(.plain)
+            .contextMenu {
+                if store.canEdit(post) {
+                    Button {
+                        editingPost = post
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                }
+                if store.canDelete(post) {
+                    Button(role: .destructive) {
+                        deletingPost = post
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+            }
+        }
+        }
+        .sheet(item: $editingPost) { post in
+            ComposePostView(editing: post)
+        }
+        .confirmationDialog(
+            "Delete this post?",
+            isPresented: Binding(get: { deletingPost != nil }, set: { if !$0 { deletingPost = nil } }),
+            titleVisibility: .visible,
+            presenting: deletingPost
+        ) { post in
+            Button("Delete post", role: .destructive) {
+                Task {
+                    do {
+                        try await store.deletePost(post)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            }
+        } message: { post in
+            Text(post.replies.isEmpty ? "This can't be undone." : "Its \(post.replies.count) \(post.replies.count == 1 ? "reply" : "replies") will be deleted too. This can't be undone.")
+        }
+        .saveErrorAlert($errorMessage)
+    }
+}
+
+struct FeedPostCard: View {
     let post: FeedPost
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                AvatarView(member: post.author)
+            PostAuthorHeader(post: post, avatarSize: 48)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text(post.author.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.ink)
-
-                        RoleBadge(role: post.author.role)
-                    }
-
-                    Text("\(post.author.title), \(post.author.company) · \(post.timestamp)")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.muted)
-                }
+            if post.kind == .announcement || post.kind == .prompt {
+                LabelChip(text: post.kind.rawValue, isSelected: true)
             }
-
-            LabelChip(text: post.kind.rawValue, isSelected: post.kind == .prompt)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(post.title)
@@ -85,12 +137,13 @@ private struct FeedPostCard: View {
                 Text(post.body)
                     .font(.callout)
                     .foregroundStyle(AppTheme.ink.opacity(0.82))
+                    .lineLimit(6)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: 10) {
                 Image(systemName: "bubble.left.and.bubble.right")
-                Text("\(post.replies.count) replies")
+                Text(replyCountLabel)
                 Spacer()
                 Image(systemName: "arrow.up.forward")
             }
@@ -99,5 +152,56 @@ private struct FeedPostCard: View {
             .padding(.top, 4)
         }
         .cardStyle()
+        .overlay(alignment: .leading) {
+            if post.kind == .announcement {
+                UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, style: .continuous)
+                    .fill(AppTheme.oxblood)
+                    .frame(width: 4)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var replyCountLabel: String {
+        switch post.replies.count {
+        case 0: "Reply"
+        case 1: "1 reply"
+        default: "\(post.replies.count) replies"
+        }
+    }
+}
+
+struct PostAuthorHeader: View {
+    let post: FeedPost
+    var avatarSize: CGFloat = 48
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            AvatarView(member: post.author, size: avatarSize)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(post.author.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.ink)
+
+                    if post.author.role != .member {
+                        RoleBadge(role: post.author.role)
+                    }
+                }
+
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.muted)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var subtitle: String {
+        var parts = [post.timestamp]
+        if !post.author.titleLine.isEmpty { parts.insert(post.author.titleLine, at: 0) }
+        if post.isEdited { parts.append("edited") }
+        return parts.joined(separator: " · ")
     }
 }
