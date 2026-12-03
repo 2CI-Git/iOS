@@ -26,6 +26,7 @@ struct FeedDetailView: View {
             }
         }
         .saveErrorAlert($errorMessage)
+        .onAppear { store.activity.record(.postOpened) }
     }
 
     private func content(for post: FeedPost) -> some View {

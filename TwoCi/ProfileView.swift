@@ -129,6 +129,7 @@ struct ProfileEditView: View {
             if goals.map(\.id) != me.goals.map(\.id) {
                 try await store.saveGoals(goals)
             }
+            store.activity.record(.profileEdited)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription

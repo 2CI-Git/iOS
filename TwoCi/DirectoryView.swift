@@ -259,6 +259,12 @@ struct MemberDetailView: View {
         .background(AppTheme.pageBackground)
         .navigationTitle(member.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // Your own card doesn't count as viewing a profile.
+            if member.id != store.currentMember?.id {
+                store.activity.record(.profileViewed)
+            }
+        }
     }
 
     @ViewBuilder
