@@ -28,3 +28,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Directory search checks
+        run: |
+          swiftc TwoCi/MemberSearch.swift Checks/MemberSearch/main.swift -o "$RUNNER_TEMP/search-checks"
+          "$RUNNER_TEMP/search-checks"

@@ -13,11 +13,17 @@ enum ScreenshotMode {
     /// Screens that show demo data with no posts.
     static var hasNoPosts: Bool { ["feed-empty", "cohort-empty"].contains(screen ?? "") }
     static var hasNoCohort: Bool { screen == "cohort-none" }
-    static var directorySearch: String { screen == "directory-empty" ? "Zanzibar" : "" }
+    static var directorySearch: String {
+        switch screen ?? "" {
+        case "directory-empty": "Zanzibar"
+        case "directory-search": "ops"
+        default: ""
+        }
+    }
 
     static var initialTab: ContentView.Tab {
         switch screen ?? "" {
-        case "directory", "directory-empty", "member": .directory
+        case "directory", "directory-empty", "directory-search", "member": .directory
         case "cohort", "cohort-empty", "cohort-none": .cohort
         case "you", "settings", "edit": .you
         default: .feed

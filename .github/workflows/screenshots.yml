@@ -63,7 +63,7 @@ jobs:
 
       - name: Capture screens
         run: |
-          SCREENS="signin feed feed-empty post compose directory directory-empty member cohort cohort-empty cohort-none you edit settings feedback onboarding"
+          SCREENS="signin feed feed-empty post compose directory directory-empty directory-search member cohort cohort-empty cohort-none you edit settings feedback onboarding"
           for mode in light dark; do
             mkdir -p "shots/$mode"
             xcrun simctl ui "$UDID" appearance "$mode"
