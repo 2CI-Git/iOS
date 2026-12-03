@@ -152,8 +152,9 @@ struct FeedPost: Identifiable, Hashable {
     var timestamp: String { RelativeTime.label(for: createdAt) }
 }
 
-/// The three push types in v1. No database row means on.
+/// The push types in v1. No database row means on.
 enum PushTopic: String, CaseIterable, Identifiable {
+    case newPosts = "new_posts"
     case replies
     case cohortPosts = "cohort_posts"
     case announcements
@@ -162,6 +163,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .newPosts: "New posts"
         case .replies: "Replies to your posts"
         case .cohortPosts: "Posts in your cohort"
         case .announcements: "Announcements from Mark"
@@ -170,6 +172,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
+        case .newPosts: "When anyone posts in the main feed."
         case .replies: "When someone answers something you posted."
         case .cohortPosts: "When someone posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
