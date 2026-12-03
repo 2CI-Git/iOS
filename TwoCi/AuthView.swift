@@ -40,14 +40,15 @@ struct AuthView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.74))
 
-                        TextField("you@company.com", text: $email)
+                        TextField("", text: $email, prompt: Text("you@company.com").foregroundStyle(AppTheme.navy.opacity(0.4)))
+                            .accessibilityLabel("Email")
                             .textContentType(.emailAddress)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(14)
                             .background(Color.white)
-                            .foregroundStyle(AppTheme.ink)
+                            .foregroundStyle(AppTheme.navy)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
 
@@ -57,11 +58,12 @@ struct AuthView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.white.opacity(0.74))
 
-                            SecureField("From the review notes", text: $password)
+                            SecureField("", text: $password, prompt: Text("From the review notes").foregroundStyle(AppTheme.navy.opacity(0.4)))
+                                .accessibilityLabel("Password")
                                 .textContentType(.password)
                                 .padding(14)
                                 .background(Color.white)
-                                .foregroundStyle(AppTheme.ink)
+                                .foregroundStyle(AppTheme.navy)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .transition(.opacity)
