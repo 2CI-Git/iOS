@@ -22,8 +22,26 @@ final class AppStore: ObservableObject {
     @Published private(set) var currentMember: Member?
     @Published private(set) var members: [Member] = []
     @Published private(set) var feedPosts: [FeedPost] = []
-    @Published private(set) var cohortPosts: [FeedPost] = []
+    /// Every cohort post the viewer can read: their own cohort's, or every
+    /// cohort's for admins.
+    @Published private(set) var allCohortPosts: [FeedPost] = []
+    /// The cohort space on screen: the member's own, or the one an admin picked.
     @Published private(set) var cohort: CohortSummary?
+
+    var cohortPosts: [FeedPost] {
+        allCohortPosts.filter { $0.cohortID != nil && $0.cohortID == cohort?.id }
+    }
+
+    /// Admins can open any cohort's space. Newest cohort first.
+    var viewableCohorts: [CohortSummary] {
+        guard permissions.contains(.cohortReadAll) else { return [] }
+        return Set(members.compactMap(\.cohort)).sorted { $0.number > $1.number }
+    }
+
+    func viewCohort(_ summary: CohortSummary) {
+        guard viewableCohorts.contains(summary) else { return }
+        cohort = summary
+    }
     @Published private(set) var challengeOptions: [AffinityLabel] = []
     @Published private(set) var goalOptions: [Goal] = []
     @Published private(set) var preferences: [NotificationPreference] = PushTopic.allCases.map { NotificationPreference(topic: $0, isEnabled: true) }
@@ -166,13 +184,18 @@ final class AppStore: ObservableObject {
 
         members = loadedMembers
         currentMember = me
-        cohort = me.cohort
+        permissions = Set(try await permissionRows.compactMap(Permission.init(rawValue:)))
         feedPosts = posts.filter { $0.cohortID == nil }
-        cohortPosts = posts.filter { $0.cohortID != nil && $0.cohortID == me.cohort?.id }
+        allCohortPosts = posts.filter { $0.cohortID != nil }
+        // Keep an admin on the cohort they were looking at across refreshes.
+        if let current = cohort, me.cohort == nil, let same = viewableCohorts.first(where: { $0.id == current.id }) {
+            cohort = same
+        } else {
+            cohort = me.cohort ?? viewableCohorts.first
+        }
         challengeOptions = try await labelRows.map { AffinityLabel(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
         goalOptions = try await goalRows.map { Goal(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
         preferences = PushTopic.allCases.map { NotificationPreference(topic: $0, isEnabled: savedPreferences[$0] ?? true) }
-        permissions = Set(try await permissionRows.compactMap(Permission.init(rawValue:)))
     }
 
     // MARK: - Posts
@@ -200,7 +223,7 @@ final class AppStore: ObservableObject {
         if cohortID == nil {
             feedPosts.insert(post, at: 0)
         } else {
-            cohortPosts.insert(post, at: 0)
+            allCohortPosts.insert(post, at: 0)
         }
     }
 
@@ -223,7 +246,7 @@ final class AppStore: ObservableObject {
             try await client.delete(from: "feed_posts", filter: ["id": "eq.\(post.id.uuidString.lowercased())"])
         }
         feedPosts.removeAll { $0.id == post.id }
-        cohortPosts.removeAll { $0.id == post.id }
+        allCohortPosts.removeAll { $0.id == post.id }
     }
 
     func canEdit(_ post: FeedPost) -> Bool {
@@ -235,7 +258,7 @@ final class AppStore: ObservableObject {
     }
 
     func post(withID id: UUID) -> FeedPost? {
-        feedPosts.first { $0.id == id } ?? cohortPosts.first { $0.id == id }
+        feedPosts.first { $0.id == id } ?? allCohortPosts.first { $0.id == id }
     }
 
     // MARK: - Replies
@@ -292,8 +315,8 @@ final class AppStore: ObservableObject {
         if let index = feedPosts.firstIndex(where: { $0.id == id }) {
             change(&feedPosts[index])
         }
-        if let index = cohortPosts.firstIndex(where: { $0.id == id }) {
-            change(&cohortPosts[index])
+        if let index = allCohortPosts.firstIndex(where: { $0.id == id }) {
+            change(&allCohortPosts[index])
         }
     }
 
@@ -361,7 +384,11 @@ final class AppStore: ObservableObject {
     /// is there, then picks the tab it lives on.
     func openPostFromNotification(_ id: UUID) async {
         if post(withID: id) == nil { await refresh() }
-        let tab: ContentView.Tab = cohortPosts.contains { $0.id == id } ? .cohort : .feed
+        let cohortPost = allCohortPosts.first { $0.id == id }
+        if let cohortID = cohortPost?.cohortID, let space = viewableCohorts.first(where: { $0.id == cohortID }) {
+            cohort = space
+        }
+        let tab: ContentView.Tab = cohortPost != nil ? .cohort : .feed
         requestedPost = PostRequest(id: id, tab: tab)
     }
 
@@ -508,7 +535,7 @@ final class AppStore: ObservableObject {
             }
         }
         refreshAuthor(&feedPosts)
-        refreshAuthor(&cohortPosts)
+        refreshAuthor(&allCohortPosts)
     }
 
     // MARK: - Notifications
@@ -549,14 +576,14 @@ final class AppStore: ObservableObject {
         currentMember = me
         cohort = me.cohort
         feedPosts = demo.posts()
-        cohortPosts = demo.cohortPosts()
+        allCohortPosts = demo.cohortPosts()
         challengeOptions = demo.challenges
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
         #if DEBUG
         if ScreenshotMode.hasNoPosts {
             feedPosts = []
-            cohortPosts = []
+            allCohortPosts = []
         }
         if ScreenshotMode.hasNoCohort { cohort = nil }
         #endif

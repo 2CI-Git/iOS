@@ -365,7 +365,7 @@
 				DEVELOPMENT_TEAM = FHH52VG84W;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TwoCi/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "The Second Circle Institute";
+				INFOPLIST_KEY_CFBundleDisplayName = 2CI;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -401,7 +401,7 @@
 				DEVELOPMENT_TEAM = FHH52VG84W;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TwoCi/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "The Second Circle Institute";
+				INFOPLIST_KEY_CFBundleDisplayName = 2CI;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

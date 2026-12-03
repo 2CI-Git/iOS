@@ -54,11 +54,31 @@ struct CohortView: View {
 
     private func header(_ cohort: CohortSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Cohort \(cohort.number)")
-                .font(.caption.weight(.bold))
-                .textCase(.uppercase)
-                .tracking(1.2)
-                .foregroundStyle(AppTheme.accent)
+            if isVisiting {
+                Menu {
+                    ForEach(store.viewableCohorts) { option in
+                        Button {
+                            store.viewCohort(option)
+                        } label: {
+                            if option.id == cohort.id {
+                                Label(option.shortLabel, systemImage: "checkmark")
+                            } else {
+                                Text(option.shortLabel)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        cohortEyebrow(cohort)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(AppTheme.accent)
+                    }
+                }
+                .accessibilityLabel("Cohort \(cohort.number). Switch cohort")
+            } else {
+                cohortEyebrow(cohort)
+            }
 
             Text(displayPlace(cohort.city))
                 .font(.largeTitle.bold())
@@ -83,14 +103,27 @@ struct CohortView: View {
         .cardStyle()
     }
 
+    /// An admin looking in on cohorts they weren't part of.
+    private var isVisiting: Bool {
+        store.currentMember?.cohort == nil && store.viewableCohorts.count > 1
+    }
+
+    private func cohortEyebrow(_ cohort: CohortSummary) -> some View {
+        Text("Cohort \(cohort.number)")
+            .font(.caption.weight(.bold))
+            .textCase(.uppercase)
+            .tracking(1.2)
+            .foregroundStyle(AppTheme.accent)
+    }
+
     private func privateSpace(_ cohort: CohortSummary) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Just your cohort")
+                    Text(isVisiting ? "Cohort \(cohort.number)'s space" : "Just your cohort")
                         .font(.headline)
                         .foregroundStyle(AppTheme.ink)
-                    Label("Only the people who were in the room can see this.", systemImage: "lock.fill")
+                    Label(isVisiting ? "Only this cohort and 2CI admins can see this." : "Only your cohort and 2CI admins can see this.", systemImage: "lock.fill")
                         .font(.caption)
                         .foregroundStyle(AppTheme.muted)
                 }
@@ -102,7 +135,7 @@ struct CohortView: View {
                         Image(systemName: "square.and.pencil")
                             .font(.headline)
                     }
-                    .accessibilityLabel("Post to your cohort")
+                    .accessibilityLabel(isVisiting ? "Post to Cohort \(cohort.number)" : "Post to your cohort")
                 }
             }
 
@@ -110,7 +143,9 @@ struct CohortView: View {
                 EmptyStateView(
                     systemImage: "lock.rectangle.stack",
                     title: "Quiet so far",
-                    message: "Follow up on something from \(cohort.city), or check in on someone you met there."
+                    message: isVisiting
+                        ? "Nothing posted in Cohort \(cohort.number)'s space yet."
+                        : "Follow up on something from \(cohort.city), or check in on someone you met there."
                 )
             } else {
                 PostList(posts: store.cohortPosts)
