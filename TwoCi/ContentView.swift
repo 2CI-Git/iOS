@@ -42,11 +42,18 @@ struct ContentView: View {
         .task {
             await store.load()
         }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task {
-                await store.touchLastActive()
-                await store.refresh()
+        .onChange(of: scenePhase, initial: true) { old, phase in
+            switch phase {
+            case .active:
+                store.activity.appBecameActive()
+                // The first .active is launch, which load() already covers.
+                if old != phase {
+                    Task { await store.refresh() }
+                }
+            case .background:
+                store.activity.appLeft()
+            default:
+                break
             }
         }
         .preferredColorScheme(.light)

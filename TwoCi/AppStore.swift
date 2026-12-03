@@ -44,6 +44,12 @@ final class AppStore: ObservableObject {
     private var client: SupabaseClient { SupabaseClient(auth: auth) }
     private var isDemo: Bool { loadState == .demo }
 
+    /// Real visits and the other activity counts for the portal's metrics.
+    private(set) lazy var activity = VisitTracker { [weak self] kind in
+        guard let self else { return false }
+        return await self.recordActivity(kind)
+    }
+
     init(auth: AuthManager) {
         self.auth = auth
     }
@@ -77,7 +83,6 @@ final class AppStore: ObservableObject {
 
             try await reload(profileID: profileID)
             loadState = .live
-            await touchLastActive()
         } catch AuthError.sessionExpired {
             // AuthManager has already signed out and explained why.
         } catch {
@@ -98,9 +103,17 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func touchLastActive() async {
-        guard loadState == .live else { return }
-        try? await client.rpc("touch_last_active")
+    /// Sends one activity count. Returns false when there is nothing live to
+    /// count against (still loading, demo mode, or signed out).
+    private func recordActivity(_ kind: ActivityKind) async -> Bool {
+        guard loadState == .live, currentMember != nil else { return false }
+        do {
+            try await client.rpc("record_activity", params: ["p_kind": .string(kind.rawValue)])
+            return true
+        } catch {
+            print("[2CI] Activity not recorded: \(error)")
+            return false
+        }
     }
 
     private func reload(profileID: UUID) async throws {
@@ -180,6 +193,7 @@ final class AppStore: ObservableObject {
             post = saved
         }
 
+        activity.didAct()
         if cohortID == nil {
             feedPosts.insert(post, at: 0)
         } else {
@@ -238,6 +252,7 @@ final class AppStore: ObservableObject {
             reply = FeedReply(id: row.id, author: me, body: row.body, createdAt: row.createdAt)
         }
 
+        activity.didAct()
         mutatePost(post.id) { $0.replies.append(reply) }
     }
 
@@ -361,6 +376,7 @@ final class AppStore: ObservableObject {
             "os_version": .string(FeedbackContext.osVersion),
             "device": .string(FeedbackContext.device)
         ], returning: "id", as: FeedbackReceipt.self)
+        activity.didAct()
     }
 
     func savePhone(_ phone: String, hidden: Bool) async throws {

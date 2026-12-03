@@ -129,6 +129,7 @@ struct ProfileEditView: View {
             if goals.map(\.id) != me.goals.map(\.id) {
                 try await store.saveGoals(goals)
             }
+            store.activity.record(.profileEdited)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
@@ -295,6 +296,16 @@ struct SettingsView: View {
                     Text("Push notifications")
                 } footer: {
                     systemNotificationNote
+                }
+
+                Section {
+                    Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.ink.opacity(0.82))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 2)
+                } header: {
+                    Text("Privacy")
                 }
 
                 Section {
