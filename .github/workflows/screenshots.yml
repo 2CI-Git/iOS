@@ -1,12 +1,17 @@
 name: Screenshots
 
 # Captures every screen in light and dark mode on the iOS Simulator, using the
-# debug-only demo data (TwoCi/ScreenshotMode.swift). Download the
-# "screenshots" artifact from the run to review them. No signing, no secrets,
-# no real member data.
+# debug-only demo data (TwoCi/ScreenshotMode.swift). Full-size PNGs are in the
+# run's "screenshots" artifact; half-size JPEGs are committed to the pull
+# request's branch under review-screenshots/ so they can be viewed on GitHub.
+# Delete that folder before merging. No signing, no secrets, no real member
+# data.
 on:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   screenshots:
@@ -14,6 +19,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Build for iOS Simulator
         run: |
@@ -65,3 +72,18 @@ jobs:
         with:
           name: screenshots
           path: shots
+
+      - name: Commit half-size copies to the branch
+        run: |
+          rm -rf review-screenshots
+          for mode in light dark; do
+            mkdir -p "review-screenshots/$mode"
+            for f in shots/$mode/*.png; do
+              sips -Z 1300 -s format jpeg -s formatOptions 80 "$f" --out "review-screenshots/$mode/$(basename "${f%.png}").jpg" >/dev/null
+            done
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add review-screenshots
+          git commit -m "Screenshots for review [skip ci]" || exit 0
+          git push
