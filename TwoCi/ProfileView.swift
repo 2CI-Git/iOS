@@ -299,6 +299,16 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.ink.opacity(0.82))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 2)
+                } header: {
+                    Text("Privacy")
+                }
+
+                Section {
                     if let email = store.currentMember?.email {
                         LabeledContent("Signed in as", value: email)
                     }
