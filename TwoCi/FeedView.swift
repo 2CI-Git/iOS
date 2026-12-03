@@ -3,9 +3,10 @@ import SwiftUI
 struct FeedView: View {
     @EnvironmentObject private var store: AppStore
     @State private var isShowingComposer = false
+    @State private var path: [UUID] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if store.feedPosts.isEmpty {
@@ -51,8 +52,35 @@ struct FeedView: View {
             .sheet(isPresented: $isShowingComposer) {
                 ComposePostView(destination: .feed)
             }
+            .opensRequestedPost(on: .feed) { path = [$0] }
         }
         .background(AppTheme.pageBackground.ignoresSafeArea())
+    }
+}
+
+/// Opens the post a tapped notification asked for, when it belongs to this tab.
+/// Checks on appear too, since a tab's view is built the first time it shows.
+private struct OpensRequestedPost: ViewModifier {
+    @EnvironmentObject private var store: AppStore
+    let tab: ContentView.Tab
+    let open: (UUID) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: check)
+            .onChange(of: store.requestedPost) { _, _ in check() }
+    }
+
+    private func check() {
+        guard let request = store.requestedPost, request.tab == tab else { return }
+        store.requestedPost = nil
+        open(request.id)
+    }
+}
+
+extension View {
+    func opensRequestedPost(on tab: ContentView.Tab, open: @escaping (UUID) -> Void) -> some View {
+        modifier(OpensRequestedPost(tab: tab, open: open))
     }
 }
 

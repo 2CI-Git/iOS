@@ -29,6 +29,17 @@ final class AppStore: ObservableObject {
     @Published private(set) var preferences: [NotificationPreference] = PushTopic.allCases.map { NotificationPreference(topic: $0, isEnabled: true) }
     @Published private(set) var permissions: Set<Permission> = []
 
+    /// A post to open on a given tab, set when a notification is tapped.
+    @Published var requestedPost: PostRequest?
+
+    struct PostRequest: Equatable {
+        let id: UUID
+        let tab: ContentView.Tab
+    }
+
+    /// The device token last saved, so each launch saves it only once.
+    private var registeredToken: String?
+
     private let auth: AuthManager
     private var client: SupabaseClient { SupabaseClient(auth: auth) }
     private var isDemo: Bool { loadState == .demo }
@@ -303,6 +314,37 @@ final class AppStore: ObservableObject {
         updated.latitude = draft.latitude
         updated.longitude = draft.longitude
         replaceCurrentMember(updated)
+    }
+
+    // MARK: Push
+
+    /// Saves this phone's push token so the server can reach this member.
+    func registerDevice(token: String) async {
+        guard loadState == .live, token != registeredToken else { return }
+        do {
+            try await client.rpc("register_device", params: [
+                "p_token": .string(token),
+                "p_environment": .string(PushManager.environment)
+            ])
+            registeredToken = token
+        } catch {
+            print("[2CI] Could not save push token: \(error.localizedDescription)")
+        }
+    }
+
+    /// On sign-out: this phone stops getting this member's notifications.
+    func unregisterDevice() async {
+        guard loadState == .live, let token = PushManager.shared.deviceToken else { return }
+        try? await client.rpc("unregister_device", params: ["p_token": .string(token)])
+        registeredToken = nil
+    }
+
+    /// Opens a post from a tapped notification: refreshes so a brand-new post
+    /// is there, then picks the tab it lives on.
+    func openPostFromNotification(_ id: UUID) async {
+        if post(withID: id) == nil { await refresh() }
+        let tab: ContentView.Tab = cohortPosts.contains { $0.id == id } ? .cohort : .feed
+        requestedPost = PostRequest(id: id, tab: tab)
     }
 
     /// Sends a note to Mark, named and with the screen and build it came from.

@@ -5,6 +5,7 @@ struct ContentView: View {
     @StateObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab = .feed
+    @ObservedObject private var push = PushManager.shared
 
     /// The four tabs. The title doubles as the screen name sent with feedback.
     enum Tab: String {
@@ -71,6 +72,18 @@ struct ContentView: View {
         }
         .tint(AppTheme.navy)
         .shakeToReport(screen: tab.rawValue)
+        .task { await push.registerIfAllowed() }
+        .task(id: push.deviceToken) {
+            if let token = push.deviceToken { await store.registerDevice(token: token) }
+        }
+        .task(id: push.pendingPostID) {
+            guard let id = push.pendingPostID else { return }
+            push.pendingPostID = nil
+            await store.openPostFromNotification(id)
+        }
+        .onChange(of: store.requestedPost) { _, request in
+            if let request { tab = request.tab }
+        }
         #if DEBUG
         .overlay(alignment: .top) {
             if store.loadState == .demo {
