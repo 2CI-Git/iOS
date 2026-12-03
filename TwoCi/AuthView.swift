@@ -40,7 +40,7 @@ struct AuthView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.74))
 
-                        TextField("", text: $email, prompt: Text("you@company.com").foregroundStyle(AppTheme.navy.opacity(0.4)))
+                        TextField("", text: $email, prompt: Text(verbatim: "you@company.com").foregroundStyle(AppTheme.navy.opacity(0.4)))
                             .accessibilityLabel("Email")
                             .textContentType(.emailAddress)
                             .keyboardType(.emailAddress)

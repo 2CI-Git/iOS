@@ -84,9 +84,11 @@ struct DirectoryView: View {
                         EmptyStateView(
                             systemImage: "person.2.slash",
                             title: "No one matches",
-                            message: searchText.trimmed.isEmpty
-                                ? "Try another filter."
-                                : "Try a different word, or switch the filter back to Everyone."
+                            message: selectedValue == nil
+                                ? "Try a different word, or a shorter one."
+                                : searchText.trimmed.isEmpty
+                                    ? "Try another filter."
+                                    : "Try a different word, or switch back to Everyone."
                         )
                     }
 
