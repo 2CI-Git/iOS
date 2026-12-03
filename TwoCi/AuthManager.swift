@@ -65,6 +65,32 @@ final class AuthManager: ObservableObject {
         isWorking = false
     }
 
+    /// Password sign-in, for the App Review account only.
+    func signInForReview(email: String, password: String) async {
+        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard normalizedEmail == SupabaseConfig.reviewEmail, !password.isEmpty else {
+            errorMessage = "Enter the password from the review notes."
+            return
+        }
+
+        isWorking = true
+        errorMessage = nil
+        statusMessage = nil
+
+        do {
+            let newSession = try await SupabaseAuthClient().signIn(email: normalizedEmail, password: password)
+            saveSession(newSession)
+            isDemo = false
+            state = .signedIn
+        } catch AuthClientError.requestFailed(let statusCode) where statusCode == 400 {
+            errorMessage = "That password didn't work."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        isWorking = false
+    }
+
     func handleAuthCallback(_ url: URL) {
         guard url.scheme == "twoci" else { return }
 
@@ -251,14 +277,22 @@ private struct SupabaseAuthClient {
         try check(response)
     }
 
+    func signIn(email: String, password: String) async throws -> SupabaseAuthSession {
+        try await token(grantType: "password", body: ["email": email, "password": password])
+    }
+
     func refresh(refreshToken: String) async throws -> SupabaseAuthSession {
+        try await token(grantType: "refresh_token", body: ["refresh_token": refreshToken])
+    }
+
+    private func token(grantType: String, body: [String: String]) async throws -> SupabaseAuthSession {
         var components = URLComponents(url: SupabaseConfig.projectURL.appending(path: "auth/v1/token"), resolvingAgainstBaseURL: false)!
-        components.queryItems = [URLQueryItem(name: "grant_type", value: "refresh_token")]
+        components.queryItems = [URLQueryItem(name: "grant_type", value: grantType)]
 
         var request = URLRequest(url: components.url!)
         request.httpMethod = "POST"
         request.allHTTPHeaderFields = SupabaseConfig.defaultHeaders
-        request.httpBody = try JSONEncoder().encode(["refresh_token": refreshToken])
+        request.httpBody = try JSONEncoder().encode(body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
         try check(response)
