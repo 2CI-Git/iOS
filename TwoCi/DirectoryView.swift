@@ -20,32 +20,42 @@ struct DirectoryView: View {
         }
     }
 
-    private var filteredMembers: [Member] {
-        var result = store.members
+    /// Members after the chip filter and search, best match first, with a
+    /// note when the match is somewhere the card doesn't show.
+    private var results: [(member: Member, note: String?)] {
+        var members = store.members
 
         if let selectedValue {
             switch selectedFilter {
             case .cohort:
-                result = result.filter {
+                members = members.filter {
                     selectedValue == "Council" ? $0.role == .council : $0.cohort?.shortLabel == selectedValue
                 }
             case .area:
-                result = result.filter { $0.areaOrCity == selectedValue }
+                members = members.filter { $0.areaOrCity == selectedValue }
             case .challenge:
-                result = result.filter { $0.challenges.contains { $0.name == selectedValue } }
+                members = members.filter { $0.challenges.contains { $0.name == selectedValue } }
             }
         }
 
-        let query = searchText.trimmed
-        if !query.isEmpty {
-            result = result.filter {
-                $0.name.localizedCaseInsensitiveContains(query)
-                    || $0.company.localizedCaseInsensitiveContains(query)
-                    || $0.title.localizedCaseInsensitiveContains(query)
-            }
-        }
+        let words = MemberSearch.queryWords(searchText)
+        guard !words.isEmpty else { return members.map { ($0, nil) } }
 
-        return result
+        return members
+            .compactMap { member -> (Member, MemberSearch.Match)? in
+                MemberSearch.match(member.searchEntry, queryWords: words).map { (member, $0) }
+            }
+            .sorted { $0.1.score != $1.1.score ? $0.1.score > $1.1.score : $0.0.name < $1.0.name }
+            .map { member, match in (member, match.note.map { Self.noteText($0.kind, $0.text) }) }
+    }
+
+    private static func noteText(_ kind: MemberSearch.Kind, _ text: String) -> String {
+        switch kind {
+        case .function: return "Function: \(text)"
+        case .challenge: return "Hard thing right now: \(text)"
+        case .goal: return "Working toward: \(text)"
+        default: return "“\(text)”"
+        }
     }
 
     var body: some View {
@@ -69,24 +79,34 @@ struct DirectoryView: View {
 
                     filterChips
 
-                    if filteredMembers.isEmpty {
+                    let found = results
+                    if found.isEmpty {
                         EmptyStateView(
                             systemImage: "person.2.slash",
                             title: "No one matches",
-                            message: "Try another filter, or clear your search."
+                            message: selectedValue == nil
+                                ? "Try a different word, or a shorter one."
+                                : searchText.trimmed.isEmpty
+                                    ? "Try another filter."
+                                    : "Try a different word, or switch back to Everyone."
                         )
                     }
 
-                    ForEach(filteredMembers) { member in
-                        NavigationLink(value: member) {
-                            MemberCard(member: member)
+                    ForEach(found, id: \.member.id) { result in
+                        NavigationLink(value: result.member) {
+                            MemberCard(member: result.member, matchNote: result.note)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(20)
             }
-            .searchable(text: $searchText, prompt: "Name, company, or title")
+            .searchable(text: $searchText, prompt: "Name, role, company, or city")
+            #if DEBUG
+            .onAppear {
+                if !ScreenshotMode.directorySearch.isEmpty { searchText = ScreenshotMode.directorySearch }
+            }
+            #endif
             .refreshable { await store.refresh() }
             .background(AppTheme.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
@@ -126,6 +146,24 @@ struct DirectoryView: View {
     }
 }
 
+private extension Member {
+    var searchEntry: MemberSearch.Entry {
+        typealias F = MemberSearch.Field
+        var fields = [
+            F(kind: .name, text: name),
+            F(kind: .title, text: title),
+            F(kind: .company, text: company),
+            F(kind: .function, text: function),
+            F(kind: .place, text: [place, area].filter { !$0.isEmpty }.joined(separator: " ")),
+            F(kind: .cohort, text: [cohortLabel, role == .council ? "Council" : ""].joined(separator: " ")),
+            F(kind: .headline, text: headline),
+        ]
+        fields += challenges.map { F(kind: .challenge, text: $0.name) }
+        fields += goals.map { F(kind: .goal, text: $0.name) }
+        return MemberSearch.Entry(fields)
+    }
+}
+
 private enum DirectoryFilter: String, CaseIterable, Identifiable {
     case cohort = "Cohort"
     case area = "Area"
@@ -138,6 +176,8 @@ struct MemberCard: View {
     @EnvironmentObject private var store: AppStore
     let member: Member
     var showsChallenges = true
+    /// Why this member came up in a search, when the card doesn't show it.
+    var matchNote: String?
 
     /// Only challenges shared by three or more members show on cards.
     private var visibleChallenges: [String] {
@@ -168,7 +208,14 @@ struct MemberCard: View {
 
                 Text([displayPlace(member.place), member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.navy)
+                    .foregroundStyle(AppTheme.strong)
+
+                if let matchNote {
+                    Label(matchNote, systemImage: "magnifyingglass")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.muted)
+                        .lineLimit(2)
+                }
 
                 if showsChallenges && !visibleChallenges.isEmpty {
                     FlowLayout(items: visibleChallenges)
@@ -223,6 +270,7 @@ struct MemberDetailView: View {
                             .foregroundStyle(AppTheme.ink.opacity(0.82))
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -351,7 +399,7 @@ private struct ContactActionRow: View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.headline)
-                .foregroundStyle(AppTheme.navy)
+                .foregroundStyle(AppTheme.strong)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -368,10 +416,10 @@ private struct ContactActionRow: View {
 
             Image(systemName: "arrow.up.forward")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(AppTheme.navy)
+                .foregroundStyle(AppTheme.strong)
         }
         .padding(12)
-        .background(AppTheme.powderBlue.opacity(0.18))
+        .background(AppTheme.chipFill)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

@@ -43,7 +43,7 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             ProgressView(value: Double(step.rawValue + 1), total: Double(Step.allCases.count))
-                .tint(AppTheme.oxblood)
+                .tint(AppTheme.accent)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: icon(for: topic))
                             .font(.headline)
-                            .foregroundStyle(AppTheme.oxblood)
+                            .foregroundStyle(AppTheme.accent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(topic.title)
@@ -137,7 +137,7 @@ struct OnboardingView: View {
                         .frame(width: 44, height: 22)
                 }
                 .buttonStyle(.bordered)
-                .tint(AppTheme.navy)
+                .tint(AppTheme.strong)
                 .disabled(isSaving)
                 .accessibilityLabel("Back")
             }
@@ -153,7 +153,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity, minHeight: 22)
             }
             .buttonStyle(.borderedProminent)
-            .tint(AppTheme.oxblood)
+            .tint(AppTheme.brandFill)
             .disabled(!canContinue || isSaving)
         }
         .padding(20)

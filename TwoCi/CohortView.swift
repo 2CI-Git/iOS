@@ -58,7 +58,7 @@ struct CohortView: View {
                 .font(.caption.weight(.bold))
                 .textCase(.uppercase)
                 .tracking(1.2)
-                .foregroundStyle(AppTheme.oxblood)
+                .foregroundStyle(AppTheme.accent)
 
             Text(displayPlace(cohort.city))
                 .font(.largeTitle.bold())
@@ -74,7 +74,7 @@ struct CohortView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(cohort.status == "completed" ? AppTheme.navy : AppTheme.oxblood)
+                    .background(cohort.status == "completed" ? AppTheme.quietFill : AppTheme.brandFill)
                     .clipShape(Capsule())
             }
             .font(.subheadline.weight(.semibold))

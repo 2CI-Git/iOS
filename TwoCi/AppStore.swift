@@ -59,6 +59,9 @@ final class AppStore: ObservableObject {
     }
 
     var needsOnboarding: Bool {
+        #if DEBUG
+        if ScreenshotMode.is("onboarding") { return currentMember != nil }
+        #endif
         guard let currentMember, loadState == .live else { return false }
         return currentMember.onboardingCompletedAt == nil
     }
@@ -550,6 +553,13 @@ final class AppStore: ObservableObject {
         challengeOptions = demo.challenges
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
+        #if DEBUG
+        if ScreenshotMode.hasNoPosts {
+            feedPosts = []
+            cohortPosts = []
+        }
+        if ScreenshotMode.hasNoCohort { cohort = nil }
+        #endif
         loadState = .demo
     }
 }

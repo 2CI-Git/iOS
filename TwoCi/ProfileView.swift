@@ -263,12 +263,13 @@ struct SettingsView: View {
                             }
                         } icon: {
                             Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                                .foregroundStyle(AppTheme.oxblood)
+                                .foregroundStyle(AppTheme.accent)
                         }
                     }
                 } footer: {
                     Text("Or shake your phone on any tab.")
                 }
+                .listRowBackground(AppTheme.cardBackground)
 
                 Section {
                     ForEach(store.preferences) { preference in
@@ -292,13 +293,14 @@ struct SettingsView: View {
                                     .foregroundStyle(AppTheme.muted)
                             }
                         }
-                        .tint(AppTheme.oxblood)
+                        .tint(AppTheme.accent)
                     }
                 } header: {
                     Text("Push notifications")
                 } footer: {
                     systemNotificationNote
                 }
+                .listRowBackground(AppTheme.cardBackground)
 
                 Section {
                     Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
@@ -309,6 +311,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 }
+                .listRowBackground(AppTheme.cardBackground)
 
                 Section {
                     if let email = store.currentMember?.email {
@@ -324,6 +327,7 @@ struct SettingsView: View {
                         Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                 }
+                .listRowBackground(AppTheme.cardBackground)
 
                 Section {
                     Button(role: .destructive) {
@@ -337,7 +341,10 @@ struct SettingsView: View {
                          ? "We'll remove your profile, posts, and replies within 7 days and email you when it's done."
                          : "Removes your profile, posts, and replies from 2CI.")
                 }
+                .listRowBackground(AppTheme.cardBackground)
             }
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -381,7 +388,7 @@ struct SettingsView: View {
                     }
                 }
                 .font(.footnote.weight(.semibold))
-                .tint(AppTheme.oxblood)
+                .tint(AppTheme.accent)
             }
         case .notDetermined:
             VStack(alignment: .leading, spacing: 6) {
@@ -393,7 +400,7 @@ struct SettingsView: View {
                     }
                 }
                 .font(.footnote.weight(.semibold))
-                .tint(AppTheme.oxblood)
+                .tint(AppTheme.accent)
             }
         default:
             EmptyView()

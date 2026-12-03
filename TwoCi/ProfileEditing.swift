@@ -130,7 +130,7 @@ struct PickListView<Item: Identifiable & Hashable>: View {
                     HStack(spacing: 12) {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundStyle(isSelected ? AppTheme.oxblood : AppTheme.muted.opacity(0.6))
+                            .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.muted.opacity(0.6))
                         Text(name(option))
                             .font(.callout.weight(isSelected ? .semibold : .regular))
                             .foregroundStyle(AppTheme.ink)
@@ -139,11 +139,11 @@ struct PickListView<Item: Identifiable & Hashable>: View {
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 14)
-                    .background(isSelected ? AppTheme.oxblood.opacity(0.07) : Color.white.opacity(0.7))
+                    .background(isSelected ? AppTheme.accent.opacity(0.10) : AppTheme.field.opacity(0.7))
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(isSelected ? AppTheme.oxblood.opacity(0.5) : AppTheme.navy.opacity(0.08), lineWidth: 1)
+                            .stroke(isSelected ? AppTheme.accent.opacity(0.5) : AppTheme.hairline, lineWidth: 1)
                     )
                     .contentShape(Rectangle())
                 }
@@ -154,7 +154,7 @@ struct PickListView<Item: Identifiable & Hashable>: View {
 
             Text(showsLimitNote ? "You can pick up to \(limit). Unpick one to choose another." : "\(selection.count) of \(limit) picked")
                 .font(.footnote)
-                .foregroundStyle(showsLimitNote ? AppTheme.oxblood : AppTheme.muted)
+                .foregroundStyle(showsLimitNote ? AppTheme.accent : AppTheme.muted)
                 .animation(.easeOut(duration: 0.2), value: showsLimitNote)
         }
     }
@@ -272,11 +272,11 @@ struct LabeledField<Content: View>: View {
             }
             content
                 .padding(12)
-                .background(Color.white)
+                .background(AppTheme.field)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(AppTheme.navy.opacity(0.1), lineWidth: 1)
+                        .stroke(AppTheme.hairline, lineWidth: 1)
                 )
         }
     }
@@ -303,7 +303,7 @@ struct PhoneFields: View {
                         .foregroundStyle(AppTheme.muted)
                 }
             }
-            .tint(AppTheme.oxblood)
+            .tint(AppTheme.accent)
         }
     }
 }

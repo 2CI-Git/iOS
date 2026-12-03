@@ -64,6 +64,7 @@ struct ComposePostView: View {
                     } footer: {
                         Text(kindHint)
                     }
+                    .listRowBackground(AppTheme.cardBackground)
                 }
 
                 Section {
@@ -77,7 +78,10 @@ struct ComposePostView: View {
                         .lineLimit(6...14)
                         .focused($focusedField, equals: .body)
                 }
+                .listRowBackground(AppTheme.cardBackground)
             }
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)

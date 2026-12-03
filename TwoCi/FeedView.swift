@@ -176,14 +176,14 @@ struct FeedPostCard: View {
                 Image(systemName: "arrow.up.forward")
             }
             .font(.callout.weight(.semibold))
-            .foregroundStyle(AppTheme.navy)
+            .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }
         .cardStyle()
         .overlay(alignment: .leading) {
             if post.kind == .announcement {
                 UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, style: .continuous)
-                    .fill(AppTheme.oxblood)
+                    .fill(AppTheme.accent)
                     .frame(width: 4)
             }
         }

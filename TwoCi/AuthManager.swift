@@ -39,6 +39,16 @@ final class AuthManager: ObservableObject {
 
     init() {
         restoreSession()
+        #if DEBUG
+        if let screen = ScreenshotMode.screen {
+            if screen == "signin" {
+                session = nil
+                state = .signedOut
+            } else {
+                continueInDemoMode()
+            }
+        }
+        #endif
     }
 
     // MARK: - Sign in
