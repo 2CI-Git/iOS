@@ -240,6 +240,8 @@ struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @State private var errorMessage: String?
     @State private var isSendingFeedback = false
+    @State private var isConfirmingDeletion = false
+    @State private var deletionRequested = false
     @State private var notificationStatus: UNAuthorizationStatus?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -322,6 +324,19 @@ struct SettingsView: View {
                         Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                 }
+
+                Section {
+                    Button(role: .destructive) {
+                        isConfirmingDeletion = true
+                    } label: {
+                        Label(deletionRequested ? "Deletion requested" : "Ask to delete my account", systemImage: "person.crop.circle.badge.xmark")
+                    }
+                    .disabled(deletionRequested)
+                } footer: {
+                    Text(deletionRequested
+                         ? "We'll remove your profile, posts, and replies within 7 days and email you when it's done."
+                         : "Removes your profile, posts, and replies from 2CI.")
+                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -334,6 +349,21 @@ struct SettingsView: View {
             .task(id: scenePhase) { await loadNotificationStatus() }
             .sheet(isPresented: $isSendingFeedback) {
                 FeedbackView(screen: "Settings", source: .menu)
+            }
+            .confirmationDialog("Delete your 2CI account?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
+                Button("Ask to delete my account", role: .destructive) {
+                    Task {
+                        do {
+                            try await store.requestAccountDeletion()
+                            deletionRequested = true
+                        } catch {
+                            errorMessage = error.localizedDescription
+                        }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your profile, posts, and replies will be removed within 7 days, and we'll email you when it's done. You can keep using the app until then.")
             }
         }
     }

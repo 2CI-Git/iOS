@@ -8,6 +8,9 @@ import UIKit
 enum FeedbackSource: String {
     case menu
     case shake
+    /// "Ask to delete my account" in Settings. Arrives on the portal's
+    /// Feedback page like any note, so Mark sees it and can act on it.
+    case accountDeletion = "account_deletion"
 }
 
 /// The context sent with every note: which build, which OS, which phone.

@@ -175,6 +175,7 @@ struct OnboardingView: View {
 
     private func icon(for topic: PushTopic) -> String {
         switch topic {
+        case .newPosts: "text.bubble.fill"
         case .replies: "arrowshape.turn.up.left.fill"
         case .cohortPosts: "lock.fill"
         case .announcements: "megaphone.fill"

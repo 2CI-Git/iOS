@@ -379,6 +379,12 @@ final class AppStore: ObservableObject {
         activity.didAct()
     }
 
+    /// Sends a deletion request to the portal's Feedback page. An admin
+    /// removes the account by hand, as the confirmation promises.
+    func requestAccountDeletion() async throws {
+        try await sendFeedback("Please delete my account.", screen: "Settings", source: .accountDeletion)
+    }
+
     func savePhone(_ phone: String, hidden: Bool) async throws {
         guard let me = currentMember else { return }
         let cleaned = phone.trimmed

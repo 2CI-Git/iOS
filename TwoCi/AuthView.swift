@@ -3,6 +3,12 @@ import SwiftUI
 struct AuthView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var email = ""
+    @State private var password = ""
+
+    /// Only Apple's review account signs in with a password.
+    private var isReviewAccount: Bool {
+        email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == SupabaseConfig.reviewEmail
+    }
 
     var body: some View {
         ZStack {
@@ -45,9 +51,29 @@ struct AuthView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
 
+                    if isReviewAccount {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Password")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.74))
+
+                            SecureField("From the review notes", text: $password)
+                                .textContentType(.password)
+                                .padding(14)
+                                .background(Color.white)
+                                .foregroundStyle(AppTheme.ink)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                        .transition(.opacity)
+                    }
+
                     Button {
                         Task {
-                            await authManager.sendMagicLink(to: email)
+                            if isReviewAccount {
+                                await authManager.signInForReview(email: email, password: password)
+                            } else {
+                                await authManager.sendMagicLink(to: email)
+                            }
                         }
                     } label: {
                         HStack {
@@ -55,10 +81,10 @@ struct AuthView: View {
                                 ProgressView()
                                     .tint(.white)
                             } else {
-                                Image(systemName: "envelope.fill")
+                                Image(systemName: isReviewAccount ? "arrow.right.circle.fill" : "envelope.fill")
                             }
 
-                            Text(authManager.isWorking ? "Sending" : "Send sign-in link")
+                            Text(buttonTitle)
                         }
                         .font(.headline)
                         .foregroundStyle(.white)
@@ -90,12 +116,22 @@ struct AuthView: View {
                     #endif
                 }
                 .frame(maxWidth: 430)
+                .animation(.easeInOut(duration: 0.2), value: isReviewAccount)
 
                 Spacer(minLength: 48)
             }
             .padding(.horizontal, 24)
         }
         .preferredColorScheme(.dark)
+    }
+
+    private var buttonTitle: String {
+        switch (isReviewAccount, authManager.isWorking) {
+        case (true, true): "Signing in"
+        case (true, false): "Sign in"
+        case (false, true): "Sending"
+        case (false, false): "Send sign-in link"
+        }
     }
 }
 
