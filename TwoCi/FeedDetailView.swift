@@ -196,7 +196,7 @@ struct FeedDetailView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(AppTheme.navy)
+            .tint(AppTheme.secondaryFill)
             .disabled(replyText.trimmed.isEmpty || isSending)
         }
         .cardStyle()

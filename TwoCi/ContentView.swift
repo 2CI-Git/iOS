@@ -12,8 +12,15 @@ struct ContentView: View {
         case feed = "Feed", directory = "Directory", cohort = "Cohort", you = "You"
     }
 
+    #if DEBUG
+    @State private var screenshotSheet: ScreenshotMode.Sheet?
+    #endif
+
     init(auth: AuthManager) {
         _store = StateObject(wrappedValue: AppStore(auth: auth))
+        #if DEBUG
+        if ScreenshotMode.isActive { _tab = State(initialValue: ScreenshotMode.initialTab) }
+        #endif
     }
 
     var body: some View {
@@ -56,7 +63,6 @@ struct ContentView: View {
                 break
             }
         }
-        .preferredColorScheme(.light)
     }
 
     private var mainApp: some View {
@@ -77,7 +83,7 @@ struct ContentView: View {
                 .tabItem { Label(Tab.you.rawValue, systemImage: "person.crop.circle.fill") }
                 .tag(Tab.you)
         }
-        .tint(AppTheme.navy)
+        .tint(AppTheme.strong)
         .shakeToReport(screen: tab.rawValue)
         .task { await push.registerIfAllowed() }
         .task(id: push.deviceToken) {
@@ -93,20 +99,54 @@ struct ContentView: View {
         }
         #if DEBUG
         .overlay(alignment: .top) {
-            if store.loadState == .demo {
+            if store.loadState == .demo && !ScreenshotMode.isActive {
                 DemoBanner()
             }
+        }
+        .task {
+            guard let sheet = ScreenshotMode.sheet else { return }
+            try? await Task.sleep(for: .seconds(1))
+            screenshotSheet = sheet
+        }
+        .sheet(item: $screenshotSheet) { sheet in
+            screenshotScreen(sheet)
         }
         #endif
     }
 }
+
+#if DEBUG
+extension ContentView {
+    @ViewBuilder
+    fileprivate func screenshotScreen(_ sheet: ScreenshotMode.Sheet) -> some View {
+        switch sheet {
+        case .post:
+            if let post = store.feedPosts.first {
+                NavigationStack { FeedDetailView(postID: post.id) }
+            }
+        case .member:
+            if let member = store.members.first(where: { $0.id != store.currentMember?.id }) {
+                NavigationStack { MemberDetailView(member: member) }
+            }
+        case .settings:
+            SettingsView()
+        case .edit:
+            ProfileEditView()
+        case .compose:
+            ComposePostView(destination: .feed)
+        case .feedback:
+            FeedbackView(screen: "Feed", source: .menu)
+        }
+    }
+}
+#endif
 
 private struct LoadingView: View {
     var body: some View {
         ZStack {
             AppTheme.pageBackground.ignoresSafeArea()
             ProgressView()
-                .tint(AppTheme.navy)
+                .tint(AppTheme.strong)
         }
     }
 }
@@ -156,7 +196,7 @@ private struct MessageScreen: View {
             VStack(spacing: 16) {
                 Image(systemName: systemImage)
                     .font(.system(size: 40, weight: .semibold))
-                    .foregroundStyle(AppTheme.oxblood)
+                    .foregroundStyle(AppTheme.accent)
 
                 Text(title)
                     .font(.title3.bold())
@@ -174,7 +214,7 @@ private struct MessageScreen: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(AppTheme.oxblood)
+                        .background(AppTheme.brandFill)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .padding(.top, 8)
@@ -194,7 +234,7 @@ private struct DemoBanner: View {
             .foregroundStyle(AppTheme.muted)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(AppTheme.navy.opacity(0.06), in: Capsule())
+            .background(AppTheme.hairline, in: Capsule())
             .padding(.top, 4)
             .allowsHitTesting(false)
     }

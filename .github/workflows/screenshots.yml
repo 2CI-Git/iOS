@@ -1,0 +1,67 @@
+name: Screenshots
+
+# Captures every screen in light and dark mode on the iOS Simulator, using the
+# debug-only demo data (TwoCi/ScreenshotMode.swift). Download the
+# "screenshots" artifact from the run to review them. No signing, no secrets,
+# no real member data.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TwoCi.xcodeproj \
+            -target TwoCi \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Boot a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in devices if "iOS" in k), reverse=True)
+          for runtime in ios:
+              for name in ("iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro"):
+                  for d in devices[runtime]:
+                      if d["name"] == name:
+                          print(d["udid"]); sys.exit()
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$UDID" build/Debug-iphonesimulator/TwoCi.app
+
+      - name: Capture screens
+        run: |
+          SCREENS="signin feed feed-empty post compose directory directory-empty member cohort cohort-empty cohort-none you edit settings feedback onboarding"
+          for mode in light dark; do
+            mkdir -p "shots/$mode"
+            xcrun simctl ui "$UDID" appearance "$mode"
+            for screen in $SCREENS; do
+              xcrun simctl terminate "$UDID" com.twoci.ios 2>/dev/null || true
+              xcrun simctl launch "$UDID" com.twoci.ios -Screenshot "$screen" >/dev/null
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "shots/$mode/$screen.png" >/dev/null
+              echo "$mode/$screen"
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots

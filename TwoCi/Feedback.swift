@@ -125,11 +125,11 @@ struct FeedbackView: View {
                         .frame(minHeight: 180)
                 }
                 .padding(8)
-                .background(Color.white)
+                .background(AppTheme.field)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(isFocused ? AppTheme.oxblood.opacity(0.5) : AppTheme.navy.opacity(0.1), lineWidth: 1)
+                        .stroke(isFocused ? AppTheme.accent.opacity(0.5) : AppTheme.hairline, lineWidth: 1)
                 )
                 .animation(.easeOut(duration: 0.15), value: isFocused)
 
@@ -141,7 +141,7 @@ struct FeedbackView: View {
                     if text.count > Self.maxLength - 200 {
                         Text("\(Self.maxLength - text.count)")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(text.count > Self.maxLength ? AppTheme.oxblood : AppTheme.muted)
+                            .foregroundStyle(text.count > Self.maxLength ? AppTheme.accent : AppTheme.muted)
                     }
                 }
             }
@@ -159,7 +159,7 @@ struct FeedbackView: View {
         VStack(spacing: 14) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 48, weight: .semibold))
-                .foregroundStyle(AppTheme.oxblood)
+                .foregroundStyle(AppTheme.accent)
                 .symbolEffect(.bounce, value: isSent)
             Text(thanksTitle)
                 .font(.title3.bold())
@@ -177,7 +177,7 @@ struct FeedbackView: View {
                     .frame(maxWidth: .infinity, minHeight: 22)
             }
             .buttonStyle(.borderedProminent)
-            .tint(AppTheme.oxblood)
+            .tint(AppTheme.brandFill)
             .padding(.top, 10)
         }
         .padding(32)

@@ -25,10 +25,10 @@ struct LabelChip: View {
     var body: some View {
         Text(text)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(isSelected ? Color.white : AppTheme.navy)
+            .foregroundStyle(isSelected ? AppTheme.onSelectedFill : AppTheme.strong)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(isSelected ? AppTheme.navy : AppTheme.powderBlue.opacity(0.42))
+            .background(isSelected ? AppTheme.selectedFill : AppTheme.chipFill)
             .clipShape(Capsule())
     }
 }
@@ -39,10 +39,10 @@ struct RoleBadge: View {
     var body: some View {
         Text(role.rawValue)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(role == .council ? AppTheme.oxblood : AppTheme.navy)
+            .foregroundStyle(role == .council ? AppTheme.council : AppTheme.strong)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background((role == .council ? AppTheme.oxblood : AppTheme.powderBlue).opacity(0.14))
+            .background(role == .council ? AppTheme.council.opacity(0.14) : AppTheme.chipFill)
             .clipShape(Capsule())
     }
 }
@@ -63,7 +63,7 @@ struct AvatarView: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(member.role == .council ? AppTheme.oxblood : AppTheme.navy)
+                .fill(member.role == .council ? AppTheme.councilFill : AppTheme.avatarFill)
 
             Text(initials)
                 .font(.system(size: size * 0.34, weight: .bold))
@@ -83,7 +83,7 @@ struct AvatarView: View {
         .clipShape(Circle())
         .overlay(
             Circle()
-                .stroke(Color.white.opacity(0.88), lineWidth: max(1, size * 0.035))
+                .stroke(AppTheme.cardBackground, lineWidth: max(1, size * 0.035))
         )
         .accessibilityHidden(true)
     }
@@ -121,7 +121,7 @@ struct EmptyStateView: View {
         VStack(spacing: 10) {
             Image(systemName: systemImage)
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(AppTheme.navy.opacity(0.5))
+                .foregroundStyle(AppTheme.strong.opacity(0.5))
             Text(title)
                 .font(.headline)
                 .foregroundStyle(AppTheme.ink)

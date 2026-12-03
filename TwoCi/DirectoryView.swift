@@ -87,6 +87,11 @@ struct DirectoryView: View {
                 .padding(20)
             }
             .searchable(text: $searchText, prompt: "Name, company, or title")
+            #if DEBUG
+            .onAppear {
+                if !ScreenshotMode.directorySearch.isEmpty { searchText = ScreenshotMode.directorySearch }
+            }
+            #endif
             .refreshable { await store.refresh() }
             .background(AppTheme.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
@@ -168,7 +173,7 @@ struct MemberCard: View {
 
                 Text([displayPlace(member.place), member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.navy)
+                    .foregroundStyle(AppTheme.strong)
 
                 if showsChallenges && !visibleChallenges.isEmpty {
                     FlowLayout(items: visibleChallenges)
@@ -351,7 +356,7 @@ private struct ContactActionRow: View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.headline)
-                .foregroundStyle(AppTheme.navy)
+                .foregroundStyle(AppTheme.strong)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -368,10 +373,10 @@ private struct ContactActionRow: View {
 
             Image(systemName: "arrow.up.forward")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(AppTheme.navy)
+                .foregroundStyle(AppTheme.strong)
         }
         .padding(12)
-        .background(AppTheme.powderBlue.opacity(0.18))
+        .background(AppTheme.chipFill)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

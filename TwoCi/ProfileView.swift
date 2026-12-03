@@ -263,7 +263,7 @@ struct SettingsView: View {
                             }
                         } icon: {
                             Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                                .foregroundStyle(AppTheme.oxblood)
+                                .foregroundStyle(AppTheme.accent)
                         }
                     }
                 } footer: {
@@ -292,7 +292,7 @@ struct SettingsView: View {
                                     .foregroundStyle(AppTheme.muted)
                             }
                         }
-                        .tint(AppTheme.oxblood)
+                        .tint(AppTheme.accent)
                     }
                 } header: {
                     Text("Push notifications")
@@ -381,7 +381,7 @@ struct SettingsView: View {
                     }
                 }
                 .font(.footnote.weight(.semibold))
-                .tint(AppTheme.oxblood)
+                .tint(AppTheme.accent)
             }
         case .notDetermined:
             VStack(alignment: .leading, spacing: 6) {
@@ -393,7 +393,7 @@ struct SettingsView: View {
                     }
                 }
                 .font(.footnote.weight(.semibold))
-                .tint(AppTheme.oxblood)
+                .tint(AppTheme.accent)
             }
         default:
             EmptyView()

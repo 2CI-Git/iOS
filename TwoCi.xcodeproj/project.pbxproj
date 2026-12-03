@@ -31,6 +31,7 @@
 		1A2B3C4D5E6F708192A0B022 /* ProfileEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A024 /* ProfileEditing.swift */; };
 		1A2B3C4D5E6F708192A0B024 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A026 /* Push.swift */; };
 		1A2B3C4D5E6F708192A0B025 /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A028 /* Activity.swift */; };
+		1A2B3C4D5E6F708192A0B026 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A029 /* ScreenshotMode.swift */; };
 		1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A025 /* Feedback.swift */; };
 /* End PBXBuildFile section */
 
@@ -61,6 +62,7 @@
 		1A2B3C4D5E6F708192A0A024 /* ProfileEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditing.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A026 /* Push.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Push.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A028 /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A029 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TwoCi.entitlements; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A025 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -98,6 +100,7 @@
 				1A2B3C4D5E6F708192A0A025 /* Feedback.swift */,
 				1A2B3C4D5E6F708192A0A026 /* Push.swift */,
 				1A2B3C4D5E6F708192A0A028 /* Activity.swift */,
+				1A2B3C4D5E6F708192A0A029 /* ScreenshotMode.swift */,
 				1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */,
 				1A2B3C4D5E6F708192A0A023 /* AppStore.swift */,
 				1A2B3C4D5E6F708192A0A008 /* Models.swift */,
@@ -207,6 +210,7 @@
 				1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */,
 				1A2B3C4D5E6F708192A0B024 /* Push.swift in Sources */,
 				1A2B3C4D5E6F708192A0B025 /* Activity.swift in Sources */,
+				1A2B3C4D5E6F708192A0B026 /* ScreenshotMode.swift in Sources */,
 				1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */,
 				1A2B3C4D5E6F708192A0B006 /* Models.swift in Sources */,
 				1A2B3C4D5E6F708192A0B007 /* MockServices.swift in Sources */,
