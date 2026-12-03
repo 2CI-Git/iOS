@@ -228,6 +228,7 @@ struct MemberDetailView: View {
                             .foregroundStyle(AppTheme.ink.opacity(0.82))
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
 
                 VStack(alignment: .leading, spacing: 8) {

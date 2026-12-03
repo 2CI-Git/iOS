@@ -71,6 +71,7 @@ struct FeedDetailView: View {
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
 
                 if store.can(.feedReply) {
@@ -178,7 +179,13 @@ struct FeedDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Write a reply", text: $replyText, axis: .vertical)
                 .lineLimit(3...8)
-                .textFieldStyle(.roundedBorder)
+                .padding(10)
+                .background(AppTheme.field)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(AppTheme.hairline, lineWidth: 1)
+                )
                 .focused($isReplyFocused)
                 .disabled(isSending)
 

@@ -176,7 +176,7 @@ struct FeedPostCard: View {
                 Image(systemName: "arrow.up.forward")
             }
             .font(.callout.weight(.semibold))
-            .foregroundStyle(AppTheme.accent)
+            .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }
         .cardStyle()
