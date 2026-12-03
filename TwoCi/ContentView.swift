@@ -4,6 +4,12 @@ struct ContentView: View {
     @EnvironmentObject private var authManager: AuthManager
     @StateObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tab: Tab = .feed
+
+    /// The four tabs. The title doubles as the screen name sent with feedback.
+    enum Tab: String {
+        case feed = "Feed", directory = "Directory", cohort = "Cohort", you = "You"
+    }
 
     init(auth: AuthManager) {
         _store = StateObject(wrappedValue: AppStore(auth: auth))
@@ -46,20 +52,25 @@ struct ContentView: View {
     }
 
     private var mainApp: some View {
-        TabView {
+        TabView(selection: $tab) {
             FeedView()
-                .tabItem { Label("Feed", systemImage: "house.fill") }
+                .tabItem { Label(Tab.feed.rawValue, systemImage: "house.fill") }
+                .tag(Tab.feed)
 
             DirectoryView()
-                .tabItem { Label("Directory", systemImage: "person.2.fill") }
+                .tabItem { Label(Tab.directory.rawValue, systemImage: "person.2.fill") }
+                .tag(Tab.directory)
 
             CohortView()
-                .tabItem { Label("Cohort", systemImage: "circle.hexagongrid.fill") }
+                .tabItem { Label(Tab.cohort.rawValue, systemImage: "circle.hexagongrid.fill") }
+                .tag(Tab.cohort)
 
             ProfileView()
-                .tabItem { Label("You", systemImage: "person.crop.circle.fill") }
+                .tabItem { Label(Tab.you.rawValue, systemImage: "person.crop.circle.fill") }
+                .tag(Tab.you)
         }
         .tint(AppTheme.navy)
+        .shakeToReport(screen: tab.rawValue)
         #if DEBUG
         .overlay(alignment: .top) {
             if store.loadState == .demo {

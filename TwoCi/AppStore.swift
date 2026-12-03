@@ -305,6 +305,22 @@ final class AppStore: ObservableObject {
         replaceCurrentMember(updated)
     }
 
+    /// Sends a note to Mark, named and with the screen and build it came from.
+    func sendFeedback(_ body: String, screen: String, source: FeedbackSource) async throws {
+        let body = body.trimmed
+        guard !body.isEmpty, currentMember != nil else { return }
+        guard !isDemo else { return }
+
+        _ = try await client.insert(into: "member_feedback", values: [
+            "body": .string(body),
+            "source": .string(source.rawValue),
+            "screen": .string(screen),
+            "app_version": .string(FeedbackContext.appVersion),
+            "os_version": .string(FeedbackContext.osVersion),
+            "device": .string(FeedbackContext.device)
+        ], returning: "id", as: FeedbackReceipt.self)
+    }
+
     func savePhone(_ phone: String, hidden: Bool) async throws {
         guard let me = currentMember else { return }
         let cleaned = phone.trimmed
@@ -483,6 +499,10 @@ enum StoreError: LocalizedError {
 }
 
 // MARK: - Rows
+
+private struct FeedbackReceipt: Decodable {
+    let id: UUID
+}
 
 private struct ProfileRow: Decodable {
     let id: UUID

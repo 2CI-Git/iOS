@@ -237,10 +237,33 @@ struct SettingsView: View {
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var store: AppStore
     @State private var errorMessage: String?
+    @State private var isSendingFeedback = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button {
+                        isSendingFeedback = true
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Send feedback")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.ink)
+                                Text("Tell Mark what's working and what isn't.")
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.muted)
+                            }
+                        } icon: {
+                            Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                                .foregroundStyle(AppTheme.oxblood)
+                        }
+                    }
+                } footer: {
+                    Text("Or shake your phone on any tab.")
+                }
+
                 Section {
                     ForEach(store.preferences) { preference in
                         Toggle(isOn: Binding(
@@ -289,6 +312,9 @@ struct SettingsView: View {
                 }
             }
             .saveErrorAlert($errorMessage)
+            .sheet(isPresented: $isSendingFeedback) {
+                FeedbackView(screen: "Settings", source: .menu)
+            }
         }
     }
 }

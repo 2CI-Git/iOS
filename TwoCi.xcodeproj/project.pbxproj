@@ -29,6 +29,7 @@
 		1A2B3C4D5E6F708192A0B020 /* SupabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A022 /* SupabaseClient.swift */; };
 		1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A023 /* AppStore.swift */; };
 		1A2B3C4D5E6F708192A0B022 /* ProfileEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A024 /* ProfileEditing.swift */; };
+		1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A025 /* Feedback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,6 +57,7 @@
 		1A2B3C4D5E6F708192A0A022 /* SupabaseClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseClient.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A023 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A024 /* ProfileEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditing.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A025 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +90,7 @@
 				1A2B3C4D5E6F708192A0A021 /* AuthView.swift */,
 				1A2B3C4D5E6F708192A0A022 /* SupabaseClient.swift */,
 				1A2B3C4D5E6F708192A0A024 /* ProfileEditing.swift */,
+				1A2B3C4D5E6F708192A0A025 /* Feedback.swift */,
 				1A2B3C4D5E6F708192A0A023 /* AppStore.swift */,
 				1A2B3C4D5E6F708192A0A008 /* Models.swift */,
 				1A2B3C4D5E6F708192A0A009 /* MockServices.swift */,
@@ -193,6 +196,7 @@
 				1A2B3C4D5E6F708192A0B019 /* AuthView.swift in Sources */,
 				1A2B3C4D5E6F708192A0B020 /* SupabaseClient.swift in Sources */,
 				1A2B3C4D5E6F708192A0B022 /* ProfileEditing.swift in Sources */,
+				1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */,
 				1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */,
 				1A2B3C4D5E6F708192A0B006 /* Models.swift in Sources */,
 				1A2B3C4D5E6F708192A0B007 /* MockServices.swift in Sources */,
