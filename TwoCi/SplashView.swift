@@ -36,7 +36,7 @@ struct SplashGateView: View {
                         .environmentObject(authManager)
                         .transition(.opacity)
                 case .signedIn:
-                    ContentView()
+                    ContentView(auth: authManager)
                         .environmentObject(authManager)
                         .transition(.opacity)
                 }

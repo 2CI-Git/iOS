@@ -1,223 +1,126 @@
 import Foundation
 
-protocol MemberService {
-    func currentMember() -> Member
-    func members() -> [Member]
-}
+/// Demo content for previews and the debug-only "Continue in demo" button.
+/// Everyone here is fictional. Live builds never show this.
+struct MockDataStore {
+    let challenges: [AffinityLabel] = [
+        "Influence without authority",
+        "Newly in the seat",
+        "Managing former peers",
+        "Scaling a team fast",
+        "Family business",
+        "Building a function from scratch"
+    ].enumerated().map { AffinityLabel(id: UUID(), name: $0.element, sortOrder: $0.offset + 1) }
 
-protocol FeedService {
-    func posts() -> [FeedPost]
-}
+    let goals: [Goal] = [
+        "Move into the C-suite",
+        "Build a stronger bench under me",
+        "Get more strategic and less reactive",
+        "Grow my influence across the org",
+        "Take on a bigger scope or function",
+        "Get better at the political side of the job",
+        "Work out whether this is the right seat",
+        "Build a network outside my company"
+    ].enumerated().map { Goal(id: UUID(), name: $0.element, sortOrder: $0.offset + 1) }
 
-protocol CohortService {
-    func currentCohort() -> Cohort
-}
+    static let scottsdale = CohortSummary(
+        id: UUID(uuidString: "00000000-0000-0000-0000-0000000000c2")!,
+        number: 2,
+        name: "Scottsdale Feb 2026",
+        city: "Scottsdale",
+        startsOn: ISO8601DateFormatter().date(from: "2026-02-18T00:00:00Z"),
+        endsOn: ISO8601DateFormatter().date(from: "2026-02-20T00:00:00Z"),
+        status: "completed"
+    )
 
-struct MockDataStore: MemberService, FeedService, CohortService {
-    let labels: [AffinityLabel] = [
-        AffinityLabel(id: UUID(), name: "Design"),
-        AffinityLabel(id: UUID(), name: "AI"),
-        AffinityLabel(id: UUID(), name: "Seattle"),
-        AffinityLabel(id: UUID(), name: "Product"),
-        AffinityLabel(id: UUID(), name: "People Leadership"),
-        AffinityLabel(id: UUID(), name: "Sales"),
-        AffinityLabel(id: UUID(), name: "Operations")
-    ]
-
-    func currentMember() -> Member {
-        members()[1]
-    }
+    static let denver = CohortSummary(
+        id: UUID(uuidString: "00000000-0000-0000-0000-0000000000c3")!,
+        number: 3,
+        name: "Denver May 2026",
+        city: "Denver",
+        startsOn: ISO8601DateFormatter().date(from: "2026-05-18T00:00:00Z"),
+        endsOn: ISO8601DateFormatter().date(from: "2026-05-20T00:00:00Z"),
+        status: "completed"
+    )
 
     func members() -> [Member] {
         [
             Member(
-                id: UUID(),
-                name: "Mark Schindler",
-                role: .admin,
-                title: "Founder",
-                company: "Second Circle Institute",
-                city: "Denver",
-                cohort: "Council",
-                function: "Leadership",
-                challenge: "Creating the connective tissue between cohorts",
-                labels: [labels[0], labels[2], labels[4]],
-                email: "mark@2ci.com"
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+                name: "Mark Schindler", role: .admin, title: "Founder", company: "Second Circle Institute",
+                city: "Denver", state: "CO", function: "Leadership",
+                challenges: [], email: "demo-admin@example.com", onboardingCompletedAt: Date()
             ),
             Member(
-                id: UUID(),
-                name: "Ryan Wilson",
-                role: .member,
-                title: "Designer",
-                company: "Noda AI",
-                city: "Seattle, WA",
-                cohort: "Scottsdale 2026",
-                function: "Design",
-                challenge: "Shaping useful AI experiences that preserve trust, judgment, and human context.",
-                labels: [labels[0], labels[1], labels[2], labels[3]],
-                email: "ryanblakewilson@gmail.com"
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+                name: "Jordan Reyes", role: .member, title: "VP Product", company: "Lumen Health",
+                city: "Seattle", state: "WA", cohort: Self.scottsdale, function: "Product",
+                headline: "Building the product org I wish I'd joined.",
+                challenges: [challenges[1], challenges[3]], goals: [goals[0], goals[2]],
+                email: "jordan@example.com", phone: "(206) 555-0142", onboardingCompletedAt: Date()
             ),
             Member(
-                id: UUID(),
-                name: "Amber Chen",
-                role: .member,
-                title: "VP Operations",
-                company: "Northstar Labs",
-                city: "Chicago",
-                cohort: "Denver 2026",
-                function: "Operations",
-                challenge: "Getting cross-functional teams aligned during a reorg",
-                labels: [labels[3], labels[6]],
-                email: "amber@example.com"
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!,
+                name: "Amber Chen", role: .member, title: "VP Operations", company: "Northstar Labs",
+                city: "Chicago", state: "IL", cohort: Self.scottsdale, function: "Operations",
+                challenges: [challenges[0], challenges[3]], goals: [goals[3]],
+                email: "amber@example.com", phone: "(312) 555-0187", onboardingCompletedAt: Date()
             ),
             Member(
-                id: UUID(),
-                name: "Jamie Patel",
-                role: .member,
-                title: "Director of Sales",
-                company: "Fieldkit",
-                city: "Denver",
-                cohort: "Denver 2026",
-                function: "Sales",
-                challenge: "Moving from founder-led sales into a repeatable motion",
-                labels: [labels[5], labels[2], labels[3]],
-                email: "jamie@example.com"
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!,
+                name: "Jamie Patel", role: .member, title: "Director of Sales", company: "Fieldkit",
+                city: "Fort Worth", state: "TX", cohort: Self.denver, function: "Sales",
+                challenges: [challenges[2], challenges[3]], goals: [goals[1]],
+                email: "jamie@example.com", hidePhone: true, onboardingCompletedAt: Date()
             ),
             Member(
-                id: UUID(),
-                name: "Nora Ellis",
-                role: .council,
-                title: "Former COO",
-                company: "Hearth Systems",
-                city: "Charlotte",
-                cohort: "Council",
-                function: "Operations",
-                challenge: "Helping leaders see the pattern underneath the noise",
-                labels: [labels[4], labels[6]],
-                email: "nora@example.com"
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000005")!,
+                name: "Nora Ellis", role: .council, title: "Former COO", company: "Hearth Systems",
+                city: "Charlotte", state: "NC", cohort: Self.denver, function: "Operations",
+                challenges: [challenges[0]], goals: [],
+                email: "nora@example.com", phone: "(704) 555-0119", onboardingCompletedAt: Date()
             )
         ]
     }
 
     func posts() -> [FeedPost] {
         let roster = members()
-        let promptReplies = [
-            FeedReply(
-                id: UUID(),
-                author: roster[2],
-                body: "I have been postponing a compensation conversation because the facts are easy and the meaning is not. Writing the opening sentence helped.",
-                timestamp: "2h ago"
-            ),
-            FeedReply(
-                id: UUID(),
-                author: roster[3],
-                body: "Mine is with a founder-led account that needs to hear no. I am realizing I keep trying to make the no sound like a maybe.",
-                timestamp: "1h ago"
-            ),
-            FeedReply(
-                id: UUID(),
-                author: roster[4],
-                body: "The cleaner move might be naming the risk directly before offering the path forward. Most people can handle clear faster than careful.",
-                timestamp: "45m ago"
-            )
-        ]
-        let travelReplies = [
-            FeedReply(
-                id: UUID(),
-                author: roster[3],
-                body: "I am near River North Wednesday morning. Coffee before 9 works.",
-                timestamp: "Yesterday"
-            ),
-            FeedReply(
-                id: UUID(),
-                author: roster[0],
-                body: "This is exactly the kind of ambient connection this place should make easier.",
-                timestamp: "Yesterday"
-            )
-        ]
-        let resourceReplies = [
-            FeedReply(
-                id: UUID(),
-                author: roster[1],
-                body: "Would love to see the template. Decision hygiene is showing up in almost every product conversation I am having.",
-                timestamp: "Mon"
-            )
-        ]
-
+        let now = Date()
         return [
             FeedPost(
-                id: UUID(),
-                author: roster[1],
-                kind: .update,
-                title: "Kicking off Scottsdale 2026",
-                body: "Excited to start shaping the 2CI app around the real Scottsdale 2026 member experience.",
-                timestamp: "Today",
+                id: UUID(), author: roster[0], kind: .announcement,
+                title: "Charlotte is on: 2–4 Feb 2027",
+                body: "Cohort 5 meets in Charlotte. If you're an alum near the Carolinas, I'd love you at the closing dinner.",
+                cohortID: nil, createdAt: now.addingTimeInterval(-3_600), replies: []
+            ),
+            FeedPost(
+                id: UUID(), author: roster[2], kind: .prompt,
+                title: "What conversation are you avoiding?",
+                body: "One prompt for the week: what's the hard conversation sitting on your calendar, and what would make it cleaner by Friday?",
+                cohortID: nil, createdAt: now.addingTimeInterval(-7_200),
                 replies: [
-                    FeedReply(
-                        id: UUID(),
-                        author: roster[1],
-                        body: "First real Supabase-backed reply is alive.",
-                        timestamp: "Today"
-                    )
+                    FeedReply(id: UUID(), author: roster[3], body: "Mine is with a founder-led account that needs to hear no. I keep trying to make the no sound like a maybe.", createdAt: now.addingTimeInterval(-5_000)),
+                    FeedReply(id: UUID(), author: roster[4], body: "Name the risk directly before offering the path forward. Most people can handle clear faster than careful.", createdAt: now.addingTimeInterval(-4_000))
                 ]
             ),
             FeedPost(
-                id: UUID(),
-                author: roster[0],
-                kind: .prompt,
-                title: "What conversation are you avoiding?",
-                body: "One prompt for the week: what is the hard conversation sitting on your calendar, and what would make it cleaner by Friday?",
-                timestamp: "Today",
-                replies: promptReplies
-            ),
-            FeedPost(
-                id: UUID(),
-                author: roster[2],
-                kind: .update,
-                title: "Chicago next week",
-                body: "I will be downtown Tuesday through Thursday. If anyone wants coffee before 9, I would love to compare notes on ops planning.",
-                timestamp: "Yesterday",
-                replies: travelReplies
-            ),
-            FeedPost(
-                id: UUID(),
-                author: roster[4],
-                kind: .resource,
+                id: UUID(), author: roster[4], kind: .resource,
                 title: "A decision memo format that travels well",
                 body: "Sharing the one-page format I used with exec teams when the room had strong opinions and weak alignment.",
-                timestamp: "Mon",
-                replies: resourceReplies
-            ),
-            FeedPost(
-                id: UUID(),
-                author: roster[3],
-                kind: .milestone,
-                title: "First enterprise close",
-                body: "The new sales motion landed its first enterprise customer. It took longer than planned and taught us more than the win itself.",
-                timestamp: "Fri",
-                replies: []
+                cohortID: nil, createdAt: now.addingTimeInterval(-90_000), replies: []
             )
         ]
     }
 
-    func currentCohort() -> Cohort {
-        Cohort(
-            id: UUID(),
-            name: "Scottsdale 2026",
-            city: "Scottsdale",
-            dates: "March 11-12, 2026",
-            scenario: "Sunrise Scenario",
-            status: "Complete",
-            members: members().filter { $0.cohort == "Scottsdale 2026" || $0.role == .admin },
-            photos: 18
-        )
-    }
-
-    func notificationPreferences() -> [NotificationPreference] {
-        [
-            NotificationPreference(id: UUID(), title: "Feed activity", channels: "Push, In-app", isEnabled: true),
-            NotificationPreference(id: UUID(), title: "Direct messages", channels: "Push, Email", isEnabled: true),
-            NotificationPreference(id: UUID(), title: "Travel flags", channels: "Push, SMS", isEnabled: true),
-            NotificationPreference(id: UUID(), title: "Coaching nudges", channels: "Email", isEnabled: false)
+    func cohortPosts() -> [FeedPost] {
+        let roster = members()
+        return [
+            FeedPost(
+                id: UUID(), author: roster[2], kind: .update,
+                title: "Three months on",
+                body: "Still using the stakeholder map from day two. Who wants a check-in call next week?",
+                cohortID: Self.scottsdale.id, createdAt: Date().addingTimeInterval(-20_000), replies: []
+            )
         ]
     }
 }

@@ -73,8 +73,10 @@ SwiftUI, targeting iOS 17+, built with Xcode 15+. Project file: `TwoCi.xcodeproj
 | `AuthManager.swift` | Supabase magic-link auth and session state |
 | `AuthView.swift` | Sign-in screen |
 | `SupabaseConfig.swift` | Project URL, publishable key, request headers |
-| `SupabaseDataService.swift` | Live data fetching from Supabase |
-| `MockServices.swift` | `MockDataStore`, the demo dataset |
+| `SupabaseClient.swift` | REST, RPC, and Storage calls; refreshes the session on expiry |
+| `AppStore.swift` | Everything the member sees and every save; views call it, never Supabase directly |
+| `ProfileEditing.swift` | City search, pick lists, profile and phone fields shared by onboarding and edit |
+| `MockServices.swift` | `MockDataStore`, fictional demo data for debug builds only |
 | `Models.swift` | Core types: Member, FeedPost, Cohort, and related |
 | `FeedView.swift`, `FeedDetailView.swift`, `ComposePostView.swift` | Feed surface |
 | `DirectoryView.swift` | Member directory and filtering |
@@ -91,13 +93,9 @@ Supabase Postgres with Supabase Auth and row-level security. Seven tables:
 
 Migrations live in `backend/supabase/migrations/`. They are currently applied by hand through the Supabase dashboard SQL editor rather than the Supabase CLI.
 
-### The mock data fallback
+### Live data and demo data (updated December 2026)
 
-This is the most important thing to understand about the current code, and the easiest thing to be misled by.
-
-`ContentView.loadSupabaseDataIfAvailable()` attempts to load real data when a user is authenticated. If anything at all goes wrong, it silently falls back to `MockDataStore` and sets a `dataSourceMessage` string. There is no error surfaced to the developer or the user.
-
-This was a reasonable choice for building UI before the backend contract settled. It is now a liability: a working app on mock data and a working app on live data look identical. Anyone picking this up should make the data source unmistakable before trusting any backend work.
+The app no longer falls back to demo data. A signed-in member sees live data, or a clear error with a retry. Demo data appears only in debug builds, behind the "Continue in demo" button, with a banner saying nothing is saved. Every write goes to Supabase first and updates the screen only once accepted; a write that row-level security filtered out is reported as a failure, not silently accepted. The data contract lives in `backend/docs/data-model-v1.md`.
 
 ## 6. Known issues and open decisions
 

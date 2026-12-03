@@ -1,69 +1,154 @@
 import SwiftUI
 
+/// Writes a new post (to the feed or the member's cohort) or edits one.
 struct ComposePostView: View {
+    enum Destination: Equatable {
+        case feed
+        case cohort(UUID)
+
+        var cohortID: UUID? {
+            if case .cohort(let id) = self { return id }
+            return nil
+        }
+    }
+
     @Environment(\.dismiss) private var dismiss
-    let author: Member
-    let onPost: (FeedPost) -> Void
+    @EnvironmentObject private var store: AppStore
 
-    @State private var kind: FeedPostKind = .update
-    @State private var title = ""
-    @State private var bodyText = ""
+    private let destination: Destination
+    private let editingPost: FeedPost?
 
-    private let memberPostKinds: [FeedPostKind] = [.update, .resource, .milestone]
+    @State private var kind: FeedPostKind
+    @State private var title: String
+    @State private var bodyText: String
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case title, body }
+
+    init(destination: Destination) {
+        self.destination = destination
+        self.editingPost = nil
+        _kind = State(initialValue: .update)
+        _title = State(initialValue: "")
+        _bodyText = State(initialValue: "")
+    }
+
+    init(editing post: FeedPost) {
+        self.destination = post.cohortID.map(Destination.cohort) ?? .feed
+        self.editingPost = post
+        _kind = State(initialValue: post.kind)
+        _title = State(initialValue: post.title)
+        _bodyText = State(initialValue: post.body)
+    }
+
+    private var availableKinds: [FeedPostKind] {
+        var kinds: [FeedPostKind] = [.update, .prompt, .resource, .milestone]
+        if store.can(.feedAnnounce) && destination == .feed {
+            kinds.insert(.announcement, at: 0)
+        }
+        return kinds
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("Type", selection: $kind) {
-                        ForEach(memberPostKinds, id: \.rawValue) { kind in
-                            Text(kind.rawValue).tag(kind)
+                if editingPost == nil {
+                    Section {
+                        Picker("Type", selection: $kind) {
+                            ForEach(availableKinds, id: \.self) { kind in
+                                Text(kind.rawValue).tag(kind)
+                            }
                         }
+                    } footer: {
+                        Text(kindHint)
                     }
-                    .pickerStyle(.segmented)
+                }
 
+                Section {
                     TextField("Title", text: $title)
+                        .font(.headline)
+                        .focused($focusedField, equals: .title)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .body }
 
-                    TextField("What do you want to share?", text: $bodyText, axis: .vertical)
-                        .lineLimit(5...10)
+                    TextField(bodyPlaceholder, text: $bodyText, axis: .vertical)
+                        .lineLimit(6...14)
+                        .focused($focusedField, equals: .body)
                 }
             }
-            .navigationTitle("New Post")
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+                    Button("Cancel") { dismiss() }
+                        .disabled(isSaving)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Post") {
-                        createPost()
+                    if isSaving {
+                        ProgressView()
+                    } else {
+                        Button(editingPost == nil ? "Post" : "Save") {
+                            Task { await save() }
+                        }
+                        .fontWeight(.semibold)
+                        .disabled(!canSave)
                     }
-                    .disabled(!canPost)
                 }
             }
+            .interactiveDismissDisabled(isSaving || hasDraft)
+            .saveErrorAlert($errorMessage)
+            .onAppear { focusedField = .title }
         }
     }
 
-    private var canPost: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private var navigationTitle: String {
+        if editingPost != nil { return "Edit post" }
+        return destination == .feed ? "New post" : "Post to your cohort"
     }
 
-    private func createPost() {
-        let post = FeedPost(
-            id: UUID(),
-            author: author,
-            kind: kind,
-            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            body: bodyText.trimmingCharacters(in: .whitespacesAndNewlines),
-            timestamp: "Just now",
-            replies: []
-        )
+    private var bodyPlaceholder: String {
+        destination == .feed ? "What do you want to share with the network?" : "Only your cohort will see this."
+    }
 
-        onPost(post)
-        dismiss()
+    private var kindHint: String {
+        switch kind {
+        case .announcement: "Goes to everyone in the network. Use sparingly."
+        case .prompt: "A question for the network to answer."
+        case .update: "What's happening with you."
+        case .resource: "Something worth reading, watching, or using."
+        case .milestone: "A win worth marking."
+        }
+    }
+
+    private var hasDraft: Bool {
+        editingPost == nil && !(title.trimmed.isEmpty && bodyText.trimmed.isEmpty)
+    }
+
+    private var canSave: Bool {
+        guard !title.trimmed.isEmpty, !bodyText.trimmed.isEmpty else { return false }
+        if let editingPost {
+            return title.trimmed != editingPost.title || bodyText.trimmed != editingPost.body
+        }
+        return true
+    }
+
+    private func save() async {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            if let editingPost {
+                try await store.editPost(editingPost, title: title.trimmed, body: bodyText.trimmed)
+            } else {
+                try await store.createPost(kind: kind, title: title.trimmed, body: bodyText.trimmed, cohortID: destination.cohortID)
+            }
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }

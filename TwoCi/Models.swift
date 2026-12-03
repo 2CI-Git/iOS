@@ -6,11 +6,70 @@ enum MemberRole: String, CaseIterable, Identifiable {
     case admin = "Admin"
 
     var id: String { rawValue }
+
+    init(databaseValue: String) {
+        switch databaseValue {
+        case "admin": self = .admin
+        case "council": self = .council
+        default: self = .member
+        }
+    }
 }
 
+/// One permission per action, mirroring `public.role_permissions` in the
+/// backend. Views ask `store.can(.feedPost)`, never `role == .admin`, so
+/// Council can diverge from Member later by changing database rows only.
+enum Permission: String, CaseIterable {
+    case directoryRead = "directory.read"
+    case feedRead = "feed.read"
+    case feedPost = "feed.post"
+    case feedReply = "feed.reply"
+    case feedAnnounce = "feed.announce"
+    case feedModerate = "feed.moderate"
+    case cohortRead = "cohort.read"
+    case cohortPost = "cohort.post"
+    case cohortReadAll = "cohort.read_all"
+    case cohortPostAll = "cohort.post_all"
+    case profileEdit = "profile.edit"
+}
+
+/// Pick limits Mark set on 3 December 2026. The database enforces the same
+/// numbers in `enforce_pick_limits()`.
+enum PickLimits {
+    static let challenges = 2
+    static let goals = 3
+}
+
+/// A challenge ("the hard thing right now"), stored as an affinity label.
 struct AffinityLabel: Identifiable, Hashable {
     let id: UUID
     let name: String
+    var sortOrder: Int = 0
+}
+
+struct Goal: Identifiable, Hashable {
+    let id: UUID
+    let name: String
+    var sortOrder: Int = 0
+}
+
+struct CohortSummary: Identifiable, Hashable {
+    let id: UUID
+    let number: Int
+    let name: String
+    let city: String
+    let startsOn: Date?
+    let endsOn: Date?
+    let status: String
+
+    /// "Cohort 5 · Charlotte"
+    var shortLabel: String { "Cohort \(number) · \(city)" }
+
+    /// "2–4 Feb 2027", or nil when dates are not set yet.
+    var dateRange: String? {
+        guard let startsOn else { return nil }
+        return CohortDates.format(start: startsOn, end: endsOn)
+    }
 }
 
 struct Member: Identifiable, Hashable {
@@ -20,51 +79,146 @@ struct Member: Identifiable, Hashable {
     var title: String
     var company: String
     var city: String
-    let cohort: String
+    var state: String = ""
+    var county: String = ""
+    /// Metro area, derived by the database from the city. Never typed.
+    var area: String = ""
+    var latitude: Double?
+    var longitude: Double?
+    var cohort: CohortSummary?
     var function: String
-    var challenge: String
-    var labels: [AffinityLabel]
+    var headline: String = ""
+    var linkedinURL: String = ""
+    var avatarURL: String = ""
+    var challenges: [AffinityLabel]
+    var goals: [Goal] = []
     var email: String
+    /// nil when hidden by its owner (the database withholds the row).
+    var phone: String?
+    var hidePhone = false
+    var onboardingCompletedAt: Date?
+
+    var cohortLabel: String { cohort?.shortLabel ?? (role == .council ? "Council" : "") }
+
+    /// "Seattle, WA"
+    var place: String {
+        [city, state].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// Area when the database has derived one, otherwise the city.
+    var areaOrCity: String { area.isEmpty ? place : area }
+
+    var titleLine: String {
+        [title, company].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
 }
 
-enum FeedPostKind: String {
+enum FeedPostKind: String, CaseIterable {
     case prompt = "Prompt"
     case update = "Update"
     case resource = "Resource"
     case milestone = "Milestone"
+    case announcement = "Announcement"
+
+    var databaseValue: String { rawValue.lowercased() }
+
+    init(databaseValue: String) {
+        self = FeedPostKind(rawValue: databaseValue.capitalized) ?? .update
+    }
 }
 
-struct FeedReply: Identifiable {
+struct FeedReply: Identifiable, Hashable {
     let id: UUID
     let author: Member
-    let body: String
-    let timestamp: String
+    var body: String
+    let createdAt: Date
+    var isEdited = false
+
+    var timestamp: String { RelativeTime.label(for: createdAt) }
 }
 
-struct FeedPost: Identifiable {
+struct FeedPost: Identifiable, Hashable {
     let id: UUID
     let author: Member
-    let kind: FeedPostKind
-    let title: String
-    let body: String
-    let timestamp: String
+    var kind: FeedPostKind
+    var title: String
+    var body: String
+    /// nil for the main feed; set for a cohort's private posts.
+    let cohortID: UUID?
+    let createdAt: Date
+    var isEdited = false
     var replies: [FeedReply]
+
+    var timestamp: String { RelativeTime.label(for: createdAt) }
 }
 
-struct Cohort: Identifiable {
-    let id: UUID
-    let name: String
-    let city: String
-    let dates: String
-    let scenario: String
-    let status: String
-    let members: [Member]
-    let photos: Int
+/// The three push types in v1. No database row means on.
+enum PushTopic: String, CaseIterable, Identifiable {
+    case replies
+    case cohortPosts = "cohort_posts"
+    case announcements
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .replies: "Replies to your posts"
+        case .cohortPosts: "Posts in your cohort"
+        case .announcements: "Announcements from Mark"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .replies: "When someone answers something you posted."
+        case .cohortPosts: "When someone posts in your cohort's private space."
+        case .announcements: "Network-wide news. Rare, and worth knowing."
+        }
+    }
 }
 
-struct NotificationPreference: Identifiable {
-    let id: UUID
-    let title: String
-    let channels: String
+struct NotificationPreference: Identifiable, Hashable {
+    let topic: PushTopic
     var isEnabled: Bool
+
+    var id: String { topic.rawValue }
+}
+
+enum RelativeTime {
+    static func label(for date: Date) -> String {
+        if abs(date.timeIntervalSinceNow) < 60 { return "Just now" }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+enum CohortDates {
+    static func format(start: Date, end: Date?) -> String {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = DateFormatter()
+        day.dateFormat = "d"
+        let dayMonthYear = DateFormatter()
+        dayMonthYear.dateFormat = "d MMM yyyy"
+        let dayMonth = DateFormatter()
+        dayMonth.dateFormat = "d MMM"
+        for formatter in [day, dayMonthYear, dayMonth] {
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+        }
+
+        guard let end, end != start else { return dayMonthYear.string(from: start) }
+
+        var utc = calendar
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let sameMonth = utc.isDate(start, equalTo: end, toGranularity: .month)
+        let sameYear = utc.isDate(start, equalTo: end, toGranularity: .year)
+
+        if sameMonth {
+            return "\(day.string(from: start))–\(dayMonthYear.string(from: end))"
+        } else if sameYear {
+            return "\(dayMonth.string(from: start)) – \(dayMonthYear.string(from: end))"
+        }
+        return "\(dayMonthYear.string(from: start)) – \(dayMonthYear.string(from: end))"
+    }
 }

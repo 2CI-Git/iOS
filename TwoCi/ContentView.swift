@@ -2,255 +2,170 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var authManager: AuthManager
-    private let store: MockDataStore
-    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
-    @State private var currentMember: Member
-    @State private var members: [Member]
-    @State private var preferences: [NotificationPreference]
-    @State private var feedPosts: [FeedPost]
-    @State private var cohort: Cohort
-    @State private var dataSource: DataSourceStatus = .demo
+    @StateObject private var store: AppStore
+    @Environment(\.scenePhase) private var scenePhase
 
-    init() {
-        let store = MockDataStore()
-        let members = store.members()
-        let currentMember = members[1]
-
-        self.store = store
-        _currentMember = State(initialValue: currentMember)
-        _members = State(initialValue: members)
-        _preferences = State(initialValue: store.notificationPreferences())
-        _feedPosts = State(initialValue: store.posts().map { post in
-            post.author.id == currentMember.id ? post.withAuthor(currentMember) : post
-        })
-        _cohort = State(initialValue: store.currentCohort())
+    init(auth: AuthManager) {
+        _store = StateObject(wrappedValue: AppStore(auth: auth))
     }
 
     var body: some View {
         Group {
-            if hasCompletedOnboarding {
-                mainApp
-            } else {
-                OnboardingView(
-                    member: $currentMember,
-                    preferences: $preferences,
-                    availableLabels: store.labels
-                ) {
-                    applyCurrentMember()
-                    hasCompletedOnboarding = true
+            switch store.loadState {
+            case .loading where store.currentMember == nil:
+                LoadingView()
+            case .noProfile:
+                NoProfileView()
+            case .failed(let reason) where store.currentMember == nil:
+                LoadFailedView(reason: reason) {
+                    Task { await store.load() }
+                }
+            default:
+                if store.needsOnboarding {
+                    OnboardingView()
+                        .transition(.opacity)
+                } else {
+                    mainApp
+                        .transition(.opacity)
                 }
             }
         }
-        .task(id: authManager.accessToken) {
-            await loadSupabaseDataIfAvailable()
+        .animation(.easeOut(duration: 0.25), value: store.needsOnboarding)
+        .environmentObject(store)
+        .task {
+            await store.load()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                await store.touchLastActive()
+                await store.refresh()
+            }
         }
         .preferredColorScheme(.light)
     }
 
     private var mainApp: some View {
         TabView {
-            FeedView(posts: $feedPosts, currentMember: currentMember)
-                .tabItem {
-                    Image(systemName: "house.fill")
-                }
-                .accessibilityLabel("Feed")
+            FeedView()
+                .tabItem { Label("Feed", systemImage: "house.fill") }
 
-            DirectoryView(members: members)
-                .tabItem {
-                    Image(systemName: "person.2.fill")
-                }
-                .accessibilityLabel("Directory")
+            DirectoryView()
+                .tabItem { Label("Directory", systemImage: "person.2.fill") }
 
-            CohortView(cohort: cohort)
-                .tabItem {
-                    Image(systemName: "circle.hexagongrid.fill")
-                }
-                .accessibilityLabel("Cohort")
+            CohortView()
+                .tabItem { Label("Cohort", systemImage: "circle.hexagongrid.fill") }
 
-            ProfileView(member: currentMember, preferences: $preferences)
-                .tabItem {
-                    Image(systemName: "person.crop.circle.fill")
-                }
-                .accessibilityLabel("Profile")
+            ProfileView()
+                .tabItem { Label("You", systemImage: "person.crop.circle.fill") }
         }
         .tint(AppTheme.navy)
+        #if DEBUG
         .overlay(alignment: .top) {
-            DataSourceBanner(status: dataSource)
-        }
-    }
-
-    private func applyCurrentMember() {
-        members = members.map { member in
-            member.id == currentMember.id ? currentMember : member
-        }
-
-        feedPosts = feedPosts.map { post in
-            post.author.id == currentMember.id ? post.withAuthor(currentMember) : post
-        }
-    }
-
-    private func loadSupabaseDataIfAvailable() async {
-        guard let accessToken = authManager.accessToken, let userID = authManager.userID else {
-            dataSource = .demo
-            print("[2CI] No Supabase session. Showing demo data.")
-            return
-        }
-
-        dataSource = .loading
-
-        do {
-            let data = try await SupabaseDataService(accessToken: accessToken, userID: userID).loadAppData()
-            currentMember = data.currentMember
-            members = data.members
-            preferences = data.preferences
-            feedPosts = data.posts
-            cohort = data.cohort
-            hasCompletedOnboarding = true
-            dataSource = .live
-            print("""
-            [2CI] Loaded live Supabase data. \
-            members=\(data.members.count) posts=\(data.posts.count) \
-            preferences=\(data.preferences.count)
-            """)
-        } catch {
-            // Deliberately does NOT present as demo data. The app keeps showing
-            // whatever it already had, but the banner says the live load failed
-            // and the reason goes to the console. Silently degrading here is
-            // what hid a completely empty database for three months.
-            dataSource = .failed(error.localizedDescription)
-            print("[2CI] Supabase load FAILED: \(error.localizedDescription)")
-            print("[2CI] Underlying error: \(error)")
-        }
-    }
-}
-
-/// Which data the app is actually showing.
-///
-/// This exists because the app previously fell back to `MockDataStore` silently
-/// whenever a Supabase load failed, which made a working backend and a broken
-/// one look identical. Every state here is rendered on screen by
-/// `DataSourceBanner`, so the answer to "am I looking at real data?" is always
-/// visible rather than inferred.
-enum DataSourceStatus: Equatable {
-    /// No session yet, or signed out. Showing `MockDataStore` content.
-    case demo
-    /// A Supabase load is in flight.
-    case loading
-    /// Showing rows from Postgres.
-    case live
-    /// A Supabase load was attempted and failed. Still showing whatever was
-    /// already on screen, but the reason is carried here and logged.
-    case failed(String)
-
-    var label: String {
-        switch self {
-        case .demo: "Demo data"
-        case .loading: "Loading…"
-        case .live: "Live"
-        case .failed: "Live data failed"
-        }
-    }
-
-    var detail: String? {
-        if case .failed(let reason) = self { return reason }
-        return nil
-    }
-}
-
-/// A small persistent pill showing the current data source.
-///
-/// Deliberately always on screen. `live` is understated; anything else is
-/// prominent, because the misleading state is the one that matters.
-struct DataSourceBanner: View {
-    let status: DataSourceStatus
-
-    var body: some View {
-        HStack(spacing: 6) {
-            indicator
-            Text(status.label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(foreground)
-
-            if let detail = status.detail {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(foreground.opacity(0.75))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+            if store.loadState == .demo {
+                DemoBanner()
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(background, in: Capsule())
-        .overlay(Capsule().stroke(foreground.opacity(0.22), lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityText)
+        #endif
     }
+}
 
-    @ViewBuilder
-    private var indicator: some View {
-        switch status {
-        case .loading:
+private struct LoadingView: View {
+    var body: some View {
+        ZStack {
+            AppTheme.pageBackground.ignoresSafeArea()
             ProgressView()
-                .controlSize(.mini)
-        default:
-            Circle()
-                .fill(foreground)
-                .frame(width: 6, height: 6)
+                .tint(AppTheme.navy)
         }
-    }
-
-    private var foreground: Color {
-        switch status {
-        case .live: Color(red: 0.090, green: 0.420, blue: 0.231)
-        case .demo, .loading: AppTheme.muted
-        case .failed: AppTheme.oxblood
-        }
-    }
-
-    private var background: Color {
-        switch status {
-        case .live: Color(red: 0.090, green: 0.420, blue: 0.231).opacity(0.10)
-        case .demo, .loading: AppTheme.navy.opacity(0.06)
-        case .failed: AppTheme.oxblood.opacity(0.10)
-        }
-    }
-
-    private var accessibilityText: String {
-        if let detail = status.detail {
-            return "\(status.label). \(detail)"
-        }
-        return status.label
     }
 }
 
-#Preview {
-    ContentView()
-}
+/// Signed in with an email that has no pre-seeded profile.
+private struct NoProfileView: View {
+    @EnvironmentObject private var authManager: AuthManager
 
-#Preview("Data source banner") {
-    VStack(spacing: 12) {
-        DataSourceBanner(status: .demo)
-        DataSourceBanner(status: .loading)
-        DataSourceBanner(status: .live)
-        DataSourceBanner(status: .failed("member_profiles failed (401)."))
+    var body: some View {
+        MessageScreen(
+            systemImage: "envelope.badge",
+            title: "We couldn't find your invite",
+            message: "This email isn't linked to a 2CI profile yet. Sign in with the address your invite went to, or ask Mark to check your invite.",
+            actionTitle: "Use a different email"
+        ) {
+            authManager.signOut()
+        }
     }
-    .padding()
-    .background(AppTheme.pageBackground)
 }
 
-private extension FeedPost {
-    func withAuthor(_ author: Member) -> FeedPost {
-        FeedPost(
-            id: id,
-            author: author,
-            kind: kind,
-            title: title,
-            body: body,
-            timestamp: timestamp,
-            replies: replies
+private struct LoadFailedView: View {
+    let reason: String
+    let retry: () -> Void
+
+    var body: some View {
+        MessageScreen(
+            systemImage: "wifi.exclamationmark",
+            title: "2CI didn't load",
+            message: reason,
+            actionTitle: "Try again",
+            action: retry
         )
     }
 }
+
+private struct MessageScreen: View {
+    let systemImage: String
+    let title: String
+    let message: String
+    let actionTitle: String
+    let action: () -> Void
+
+    var body: some View {
+        ZStack {
+            AppTheme.pageBackground.ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundStyle(AppTheme.oxblood)
+
+                Text(title)
+                    .font(.title3.bold())
+                    .foregroundStyle(AppTheme.ink)
+
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(AppTheme.oxblood)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .padding(.top, 8)
+            }
+            .padding(32)
+            .frame(maxWidth: 420)
+        }
+    }
+}
+
+#if DEBUG
+/// Shown only in debug builds, so demo content is never mistaken for live.
+private struct DemoBanner: View {
+    var body: some View {
+        Text("Demo data · nothing is saved")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(AppTheme.muted)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(AppTheme.navy.opacity(0.06), in: Capsule())
+            .padding(.top, 4)
+            .allowsHitTesting(false)
+    }
+}
+#endif

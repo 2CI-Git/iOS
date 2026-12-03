@@ -1,205 +1,227 @@
 import SwiftUI
+import UserNotifications
 
+/// First sign-in: "here's what we have, fix anything wrong." Opens on the
+/// profile Mark pre-seeded, saves each step as the member moves on, and ends by
+/// asking to allow notifications.
 struct OnboardingView: View {
-    @Binding var member: Member
-    @Binding var preferences: [NotificationPreference]
-    let availableLabels: [AffinityLabel]
-    let onComplete: () -> Void
+    @EnvironmentObject private var store: AppStore
 
-    @State private var step = 0
+    @State private var step: Step = .profile
+    @State private var draft: Member?
+    @State private var phone = ""
+    @State private var hidePhone = false
+    @State private var challenges: [AffinityLabel] = []
+    @State private var goals: [Goal] = []
+    @State private var isSaving = false
+    @State private var errorMessage: String?
 
-    private let stepTitles = ["Profile", "2CI Layer", "Affinity", "Notifications"]
+    enum Step: Int, CaseIterable {
+        case profile, challenges, goals, contact, notifications
+
+        var title: String {
+            switch self {
+            case .profile: "Here's what we have"
+            case .challenges: "The hard thing right now"
+            case .goals: "What you're working toward"
+            case .contact: "How members reach you"
+            case .notifications: "Stay in the loop"
+            }
+        }
+
+        var intro: String {
+            switch self {
+            case .profile: "Mark filled this in from what he knows. Fix anything that's wrong, and add a photo so people recognize you."
+            case .challenges: "Pick up to \(PickLimits.challenges). Members facing the same thing can find you, and you them."
+            case .goals: "Pick up to \(PickLimits.goals). Someone who has already done it may be one tap away."
+            case .contact: "Your email is visible to members. Add a mobile if you're happy to get a call or a text."
+            case .notifications: "2CI only notifies you about things that are about you."
+            }
+        }
+    }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                ProgressView(value: Double(step + 1), total: Double(stepTitles.count))
-                    .tint(AppTheme.navy)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
+        VStack(spacing: 0) {
+            ProgressView(value: Double(step.rawValue + 1), total: Double(Step.allCases.count))
+                .tint(AppTheme.oxblood)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(stepTitles[step])
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(step.title)
                             .font(.title.bold())
                             .foregroundStyle(AppTheme.ink)
-
-                        currentStep
-                    }
-                    .padding(20)
-                }
-
-                HStack(spacing: 12) {
-                    if step > 0 {
-                        Button {
-                            step -= 1
-                        } label: {
-                            Label("Back", systemImage: "chevron.left")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(AppTheme.navy)
+                        Text(step.intro)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Button {
-                        if step == stepTitles.count - 1 {
-                            onComplete()
-                        } else {
-                            step += 1
-                        }
-                    } label: {
-                        Label(step == stepTitles.count - 1 ? "Enter 2CI" : "Continue", systemImage: step == stepTitles.count - 1 ? "checkmark.circle.fill" : "chevron.right")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.navy)
-                    .disabled(!canContinue)
+                    stepContent
                 }
                 .padding(20)
-                .background(AppTheme.cardBackground)
+                .id(step)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
             }
-            .background(AppTheme.pageBackground)
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
+
+            footer
         }
+        .background(AppTheme.pageBackground)
+        .saveErrorAlert($errorMessage)
+        .onAppear(perform: loadDraft)
     }
 
     @ViewBuilder
-    private var currentStep: some View {
+    private var stepContent: some View {
         switch step {
-        case 0:
-            profileStep
-        case 1:
-            layerStep
-        case 2:
-            affinityStep
-        default:
-            notificationStep
-        }
-    }
-
-    private var profileStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            OnboardingIntro(text: "Confirm the basics members will see in the directory.")
-
-            TextField("Name", text: $member.name)
-                .textFieldStyle(.roundedBorder)
-
-            TextField("Title", text: $member.title)
-                .textFieldStyle(.roundedBorder)
-
-            TextField("Company", text: $member.company)
-                .textFieldStyle(.roundedBorder)
-
-            TextField("City", text: $member.city)
-                .textFieldStyle(.roundedBorder)
-
-            TextField("Function", text: $member.function)
-                .textFieldStyle(.roundedBorder)
-
-            TextField("Email", text: $member.email)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.emailAddress)
-        }
-        .cardStyle()
-    }
-
-    private var layerStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            OnboardingIntro(text: "Add the human context that makes the directory useful.")
-
-            Text("Current challenge")
-                .font(.headline)
-                .foregroundStyle(AppTheme.ink)
-
-            TextField("What are you working through right now?", text: $member.challenge, axis: .vertical)
-                .lineLimit(5...9)
-                .textFieldStyle(.roundedBorder)
-        }
-        .cardStyle()
-    }
-
-    private var affinityStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            OnboardingIntro(text: "Choose the labels that should help other members find you.")
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 10) {
-                ForEach(availableLabels) { label in
-                    Button {
-                        toggleLabel(label)
-                    } label: {
-                        LabelChip(text: label.name, isSelected: member.labels.contains(label))
+        case .profile:
+            if let binding = Binding($draft) {
+                VStack(alignment: .leading, spacing: 20) {
+                    PhotoPickerRow(member: binding.wrappedValue)
+                    ProfileFieldsForm(draft: binding)
+                }
+            }
+        case .challenges:
+            PickListView(options: store.challengeOptions, limit: PickLimits.challenges, name: \.name, selection: $challenges)
+        case .goals:
+            PickListView(options: store.goalOptions, limit: PickLimits.goals, name: \.name, selection: $goals)
+        case .contact:
+            VStack(alignment: .leading, spacing: 16) {
+                if let email = draft?.email {
+                    LabeledField("Email") {
+                        Text(email)
+                            .foregroundStyle(AppTheme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
                 }
+                PhoneFields(phone: $phone, hidePhone: $hidePhone)
             }
-        }
-        .cardStyle()
-    }
-
-    private var notificationStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            OnboardingIntro(text: "Set defaults now. Members can tune these later from Profile.")
-
-            ForEach($preferences) { $preference in
-                Toggle(isOn: $preference.isEnabled) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(preference.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.ink)
-
-                        Text(preference.channels)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.muted)
+        case .notifications:
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(PushTopic.allCases) { topic in
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: icon(for: topic))
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.oxblood)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(topic.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.ink)
+                            Text(topic.detail)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.muted)
+                        }
                     }
                 }
-                .tint(AppTheme.navy)
+                Text("You can change these any time in Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.muted)
+                    .padding(.top, 4)
             }
+            .cardStyle()
         }
-        .cardStyle()
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            if step != .profile {
+                Button {
+                    move(to: Step(rawValue: step.rawValue - 1))
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 44, height: 22)
+                }
+                .buttonStyle(.bordered)
+                .tint(AppTheme.navy)
+                .disabled(isSaving)
+                .accessibilityLabel("Back")
+            }
+
+            Button {
+                Task { await advance() }
+            } label: {
+                HStack {
+                    if isSaving { ProgressView().tint(.white) }
+                    Text(primaryLabel)
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 22)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AppTheme.oxblood)
+            .disabled(!canContinue || isSaving)
+        }
+        .padding(20)
+        .background(AppTheme.cardBackground.ignoresSafeArea())
+    }
+
+    private var primaryLabel: String {
+        switch step {
+        case .challenges where challenges.isEmpty, .goals where goals.isEmpty: "Skip for now"
+        case .notifications: "Turn on notifications"
+        default: "Looks right"
+        }
     }
 
     private var canContinue: Bool {
-        switch step {
-        case 0:
-            return !member.name.trimmed.isEmpty &&
-                !member.title.trimmed.isEmpty &&
-                !member.company.trimmed.isEmpty &&
-                !member.city.trimmed.isEmpty &&
-                !member.function.trimmed.isEmpty &&
-                !member.email.trimmed.isEmpty
-        case 1:
-            return !member.challenge.trimmed.isEmpty
-        case 2:
-            return !member.labels.isEmpty
-        default:
-            return true
+        guard step == .profile else { return true }
+        return draft.map(ProfileFieldsForm.isComplete) ?? false
+    }
+
+    private func icon(for topic: PushTopic) -> String {
+        switch topic {
+        case .replies: "arrowshape.turn.up.left.fill"
+        case .cohortPosts: "lock.fill"
+        case .announcements: "megaphone.fill"
         }
     }
 
-    private func toggleLabel(_ label: AffinityLabel) {
-        if member.labels.contains(label) {
-            member.labels.removeAll { $0 == label }
-        } else {
-            member.labels.append(label)
+    private func loadDraft() {
+        guard draft == nil, let me = store.currentMember else { return }
+        draft = me
+        phone = me.phone ?? ""
+        hidePhone = me.hidePhone
+        challenges = me.challenges
+        goals = me.goals
+    }
+
+    private func move(to next: Step?) {
+        guard let next else { return }
+        withAnimation(.easeInOut(duration: 0.28)) { step = next }
+    }
+
+    /// Saves this step, then moves on. Nothing advances until the save lands.
+    private func advance() async {
+        guard let me = store.currentMember else { return }
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            switch step {
+            case .profile:
+                if let draft { try await store.saveProfile(draft) }
+            case .challenges:
+                if challenges.map(\.id) != me.challenges.map(\.id) { try await store.saveChallenges(challenges) }
+            case .goals:
+                if goals.map(\.id) != me.goals.map(\.id) { try await store.saveGoals(goals) }
+            case .contact:
+                if phone.trimmed != (me.phone ?? "") || hidePhone != me.hidePhone {
+                    try await store.savePhone(phone, hidden: hidePhone)
+                }
+            case .notifications:
+                // The member's answer doesn't block entry; they're in either way.
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+                try await store.completeOnboarding()
+                return
+            }
+            move(to: Step(rawValue: step.rawValue + 1))
+        } catch {
+            errorMessage = error.localizedDescription
         }
-    }
-}
-
-private struct OnboardingIntro: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.subheadline)
-            .foregroundStyle(AppTheme.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private extension String {
-    var trimmed: String {
-        trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

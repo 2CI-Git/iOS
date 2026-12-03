@@ -51,7 +51,7 @@ struct AvatarView: View {
     let member: Member
     var size: CGFloat = 48
 
-    var initials: String {
+    private var initials: String {
         member.name
             .split(separator: " ")
             .prefix(2)
@@ -60,30 +60,23 @@ struct AvatarView: View {
             .joined()
     }
 
-    private var imageName: String? {
-        switch member.email.lowercased() {
-        case "ryanblakewilson@gmail.com":
-            return "RyanProfile"
-        case "mark@2ci.com":
-            return "MarkProfile"
-        default:
-            return nil
-        }
-    }
-
     var body: some View {
         ZStack {
-            if let imageName {
-                Image(imageName)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Circle()
-                    .fill(member.role == .council ? AppTheme.oxblood : AppTheme.navy)
+            Circle()
+                .fill(member.role == .council ? AppTheme.oxblood : AppTheme.navy)
 
-                Text(initials)
-                    .font(.system(size: size * 0.34, weight: .bold))
-                    .foregroundStyle(.white)
+            Text(initials)
+                .font(.system(size: size * 0.34, weight: .bold))
+                .foregroundStyle(.white)
+
+            if let url = URL(string: member.avatarURL), !member.avatarURL.isEmpty {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    }
+                }
             }
         }
         .frame(width: size, height: size)
@@ -92,6 +85,55 @@ struct AvatarView: View {
             Circle()
                 .stroke(Color.white.opacity(0.88), lineWidth: max(1, size * 0.035))
         )
+        .accessibilityHidden(true)
+    }
+}
+
+/// Shows a failed save as an alert. Bind it to an optional error message.
+struct SaveErrorAlert: ViewModifier {
+    @Binding var message: String?
+
+    func body(content: Content) -> some View {
+        content.alert(
+            "Couldn't save",
+            isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message ?? "")
+        }
+    }
+}
+
+extension View {
+    func saveErrorAlert(_ message: Binding<String?>) -> some View {
+        modifier(SaveErrorAlert(message: message))
+    }
+}
+
+/// A quiet placeholder for an empty list, with one line of direction.
+struct EmptyStateView: View {
+    let systemImage: String
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(AppTheme.navy.opacity(0.5))
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(AppTheme.ink)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 36)
+        .padding(.horizontal, 24)
     }
 }
 
