@@ -183,6 +183,10 @@ extension ContentView {
             if let post = store.feedPosts.first {
                 NavigationStack { FeedDetailView(postID: post.id) }
             }
+        case .postLink:
+            if let post = store.feedPosts.first(where: { PostLinks.firstURL(in: $0.body) != nil }) {
+                NavigationStack { FeedDetailView(postID: post.id) }
+            }
         case .member:
             if let member = store.members.first(where: { $0.id != store.currentMember?.id }) {
                 NavigationStack { MemberDetailView(member: member) }

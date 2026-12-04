@@ -37,6 +37,7 @@
 		1A2B3C4D5E6F708192A0B0E2 /* ExtraEmails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E2 /* ExtraEmails.swift */; };
 		1A2B3C4D5E6F708192A0B0E3 /* Referrals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E3 /* Referrals.swift */; };
 		1A2B3C4D5E6F708192A0B0E4 /* LinkedInPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */; };
+		1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */; };
 		1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A025 /* Feedback.swift */; };
 /* End PBXBuildFile section */
 
@@ -73,6 +74,7 @@
 		1A2B3C4D5E6F708192A0A0E2 /* ExtraEmails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtraEmails.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A0E3 /* Referrals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Referrals.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedInPhoto.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPreview.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TwoCi.entitlements; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A025 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -116,6 +118,7 @@
 				1A2B3C4D5E6F708192A0A0E2 /* ExtraEmails.swift */,
 				1A2B3C4D5E6F708192A0A0E3 /* Referrals.swift */,
 				1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */,
+				1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */,
 				1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */,
 				1A2B3C4D5E6F708192A0A023 /* AppStore.swift */,
 				1A2B3C4D5E6F708192A0A008 /* Models.swift */,
@@ -251,6 +254,7 @@
 				1A2B3C4D5E6F708192A0B0E2 /* ExtraEmails.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E3 /* Referrals.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E4 /* LinkedInPhoto.swift in Sources */,
+				1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */,
 				1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */,
 				1A2B3C4D5E6F708192A0B006 /* Models.swift in Sources */,
 				1A2B3C4D5E6F708192A0B007 /* MockServices.swift in Sources */,

@@ -26,6 +26,7 @@ struct FeedDetailView: View {
             }
         }
         .saveErrorAlert($errorMessage)
+        .opensLinksInApp()
         .onAppear { store.activity.record(.postOpened) }
     }
 
@@ -44,12 +45,17 @@ struct FeedDetailView: View {
                             .font(.title3.bold())
                             .foregroundStyle(AppTheme.ink)
 
-                        Text(post.body)
+                        Text(PostLinks.attributed(post.body))
                             .font(.callout)
                             .lineSpacing(3)
                             .foregroundStyle(AppTheme.ink.opacity(0.84))
+                            .tint(AppTheme.accent)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if let link = PostLinks.firstURL(in: post.body) {
+                        LinkPreviewButton(url: link)
                     }
                 }
                 .cardStyle()
@@ -246,9 +252,10 @@ private struct ReplyRow: View {
                         .foregroundStyle(AppTheme.muted)
                 }
 
-                Text(reply.body)
+                Text(PostLinks.attributed(reply.body))
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.ink.opacity(0.84))
+                    .tint(AppTheme.accent)
                     .fixedSize(horizontal: false, vertical: true)
             }
 

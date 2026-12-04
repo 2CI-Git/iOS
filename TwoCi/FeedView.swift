@@ -162,11 +162,18 @@ struct FeedPostCard: View {
                     .font(.headline)
                     .foregroundStyle(AppTheme.ink)
 
-                Text(post.body)
-                    .font(.callout)
-                    .foregroundStyle(AppTheme.ink.opacity(0.82))
-                    .lineLimit(6)
-                    .fixedSize(horizontal: false, vertical: true)
+                let shortBody = PostLinks.trimmingTrailingLink(post.body)
+                if !shortBody.isEmpty {
+                    Text(shortBody)
+                        .font(.callout)
+                        .foregroundStyle(AppTheme.ink.opacity(0.82))
+                        .lineLimit(6)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if let link = PostLinks.firstURL(in: post.body) {
+                LinkPreviewCard(url: link)
             }
 
             HStack(spacing: 10) {
