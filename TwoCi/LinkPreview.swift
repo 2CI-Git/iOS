@@ -124,11 +124,13 @@ struct LinkPreviewCard: View {
             if let image = shown?.image {
                 Color.clear
                     .aspectRatio(1.91, contentMode: .fit)
-                    .overlay(
+                    // Anchored to the top: share images put faces and
+                    // headlines there more often than at the bottom.
+                    .overlay(alignment: .top) {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFill()
-                    )
+                    }
                     .clipped()
                     .transition(.opacity)
             }
