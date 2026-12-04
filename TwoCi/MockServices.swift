@@ -162,9 +162,9 @@ struct MockDataStore {
             ),
             NetworkEvent(
                 id: UUID(uuidString: "00000000-0000-0000-0000-0000000000e4")!, kind: .gathering,
-                title: "The Back Room", details: "Three days in Nashville for the whole network.",
+                title: "The Back Room", details: "",
                 startsAt: at(40, 0, zone: "America/Chicago"), endsAt: at(42, 23, 59, zone: "America/Chicago"),
-                timeZoneID: "America/Chicago", allDay: true, place: "Nashville", address: "",
+                timeZoneID: "America/Chicago", allDay: true, place: "Evins Mill", address: "",
                 videoURL: nil, rsvpEnabled: true, isCancelled: false, rsvps: []
             ),
         ]

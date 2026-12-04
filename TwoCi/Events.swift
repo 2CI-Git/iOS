@@ -221,6 +221,10 @@ struct EventsView: View {
                 if ScreenshotMode.is("event"), let first = store.events.first(where: { !$0.isOver && $0.rsvpEnabled }) {
                     path.append(first.id)
                 }
+                // An event nobody has answered yet, with no description.
+                if ScreenshotMode.is("event-empty"), let bare = store.events.first(where: { $0.rsvps.isEmpty && !$0.isOver }) {
+                    path.append(bare.id)
+                }
             }
             #endif
         }
@@ -346,22 +350,7 @@ struct EventDetailView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(event.kind.label)
-                        .font(.caption.weight(.bold))
-                        .textCase(.uppercase)
-                        .tracking(1.2)
-                        .foregroundStyle(AppTheme.accent)
-                    Text(event.title)
-                        .font(.title.bold())
-                        .foregroundStyle(AppTheme.ink)
-                        .strikethrough(event.isCancelled)
-                    if event.isCancelled {
-                        Label("This event was cancelled.", systemImage: "xmark.octagon")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.council)
-                    }
-                }
+                EventHero(event: event)
 
                 VStack(alignment: .leading, spacing: 14) {
                     fact("calendar", event.dayLine, detail: event.allDay ? nil : event.timeLine)
@@ -402,12 +391,12 @@ struct EventDetailView: View {
 
                 if event.rsvpEnabled && !event.isCancelled && !event.isOver {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Are you coming?")
+                        Text(mine == nil ? "Are you coming?" : "Your answer")
                             .font(.headline)
                             .foregroundStyle(AppTheme.ink)
                         HStack(spacing: 10) {
-                            rsvpButton(event, .going, title: "Going", icon: "checkmark", isOn: mine == .going)
-                            rsvpButton(event, .notGoing, title: "Can't make it", icon: "xmark", isOn: mine == .notGoing)
+                            rsvpButton(event, .going, mine: mine)
+                            rsvpButton(event, .notGoing, mine: mine)
                         }
                     }
                 }
@@ -430,36 +419,49 @@ struct EventDetailView: View {
                     .buttonStyle(.plain)
                 }
 
-                if event.rsvpEnabled && !going.isEmpty {
+                if event.rsvpEnabled && !event.isCancelled && (!going.isEmpty || !event.isOver) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(going.count == 1 ? "1 going" : "\(going.count) going")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.ink)
-                        VStack(spacing: 0) {
-                            ForEach(going) { member in
-                                NavigationLink {
-                                    MemberDetailView(member: member)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        AvatarView(member: member, size: 36)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(member.id == me ? "\(member.name) (you)" : member.name)
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(AppTheme.ink)
-                                            Text([member.title, member.company].filter { !$0.isEmpty }.joined(separator: ", "))
-                                                .font(.caption)
-                                                .foregroundStyle(AppTheme.muted)
-                                                .lineLimit(1)
-                                        }
-                                        Spacer()
-                                    }
-                                    .padding(.vertical, 8)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(event.isOver ? "Who went" : "Who's going")
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.ink)
+                            Spacer()
+                            if !going.isEmpty {
+                                Text("\(going.count)")
+                                    .font(.subheadline.weight(.semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppTheme.muted)
                             }
                         }
-                        .cardStyle()
+                        if going.isEmpty {
+                            NobodyGoingYet(declined: mine == .notGoing)
+                        } else {
+                            VStack(spacing: 0) {
+                                ForEach(going) { member in
+                                    NavigationLink {
+                                        MemberDetailView(member: member)
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            AvatarView(member: member, size: 36)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(member.id == me ? "\(member.name) (you)" : member.name)
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(AppTheme.ink)
+                                                Text([member.title, member.company].filter { !$0.isEmpty }.joined(separator: ", "))
+                                                    .font(.caption)
+                                                    .foregroundStyle(AppTheme.muted)
+                                                    .lineLimit(1)
+                                            }
+                                            Spacer()
+                                        }
+                                        .padding(.vertical, 8)
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .cardStyle()
+                        }
                     }
                 }
             }
@@ -500,8 +502,18 @@ struct EventDetailView: View {
         .contentShape(Rectangle())
     }
 
-    private func rsvpButton(_ event: NetworkEvent, _ response: NetworkEvent.Response, title: String, icon: String, isOn: Bool) -> some View {
-        Button {
+    /// Going is the main answer, so it carries the brand color until the
+    /// member says they can't make it. The chosen answer gets a filled icon
+    /// and words that read as a confirmation.
+    private func rsvpButton(_ event: NetworkEvent, _ response: NetworkEvent.Response, mine: NetworkEvent.Response?) -> some View {
+        let isOn = mine == response
+        let isGoing = response == .going
+        let title = isGoing ? (isOn ? "You're going" : "Going") : "Can't make it"
+        let icon = isGoing ? (isOn ? "checkmark.circle.fill" : "checkmark") : (isOn ? "xmark.circle.fill" : "xmark")
+        let isFilled = isGoing ? mine != .notGoing : isOn
+        let fill: Color = isGoing ? AppTheme.brandFill : AppTheme.selectedFill
+        let text: Color = isGoing ? .white : AppTheme.onSelectedFill
+        return Button {
             guard !isSaving else { return }
             isSaving = true
             Task {
@@ -514,13 +526,21 @@ struct EventDetailView: View {
                 isSaving = false
             }
         } label: {
-            Label(title, systemImage: isOn ? "\(icon).circle.fill" : icon)
+            Label(title, systemImage: icon)
                 .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(isOn ? AppTheme.onSelectedFill : AppTheme.strong)
-                .background(isOn ? AppTheme.selectedFill : AppTheme.chipFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(isFilled ? text : AppTheme.strong)
+                .background(isFilled ? fill : AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(isFilled ? Color.clear : AppTheme.hairline, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.snappy(duration: 0.25), value: mine)
+        .accessibilityLabel(isGoing ? "Going" : "Can't make it")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -814,4 +834,129 @@ private extension OneOnOne {
 private struct SettingRow: Decodable {
     let key: String
     let value: String
+}
+
+// MARK: - Event hero
+
+/// The top of an event: a maroon band with what kind of event it is, how
+/// soon it is, and its name, with the day of the month set large and faint
+/// behind it. It gives every event a face, even one with no description yet.
+struct EventHero: View {
+    let event: NetworkEvent
+
+    private static let top = Color(red: 0.541, green: 0.137, blue: 0.314)    // #8A2350
+    private static let bottom = Color(red: 0.306, green: 0.063, blue: 0.161) // #4E1029
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(event.title)
+                .font(.largeTitle.bold())
+                .foregroundStyle(AppTheme.cream)
+                .strikethrough(event.isCancelled)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .bottomLeading)
+        .padding(.top, 52)
+        .padding(20)
+        .overlay(alignment: .top) {
+            HStack(alignment: .center) {
+                Text(event.kind.label)
+                    .font(.caption.weight(.bold))
+                    .textCase(.uppercase)
+                    .tracking(1.2)
+                    .foregroundStyle(AppTheme.cream.opacity(0.8))
+                Spacer()
+                if let when = countdown {
+                    Text(when)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.cream)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.white.opacity(0.14), in: Capsule())
+                }
+            }
+            .padding(20)
+        }
+        .background {
+            ZStack(alignment: .bottomTrailing) {
+                LinearGradient(colors: [Self.top, AppTheme.oxblood, Self.bottom],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Text(dayNumber)
+                    .font(.system(size: 168, weight: .heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.07))
+                    .offset(x: 8, y: 44)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var dayNumber: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.timeZone = event.displayZone
+        f.dateFormat = "d"
+        return f.string(from: event.startsAt)
+    }
+
+    /// "Tomorrow", "In 3 weeks", "Happening now".
+    private var countdown: String? {
+        if event.isCancelled { return "Cancelled" }
+        if event.isOver { return "Ended" }
+        if Date.now >= event.startsAt { return "Happening now" }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = event.displayZone
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
+                                           to: calendar.startOfDay(for: event.startsAt)).day ?? 0
+        switch days {
+        case ..<1: return "Today"
+        case 1: return "Tomorrow"
+        case 2..<14: return "In \(days) days"
+        case 14..<60: return "In \(days / 7) weeks"
+        default:
+            let months = Int((Double(days) / 30.44).rounded())
+            return "In \(months) months"
+        }
+    }
+}
+
+/// Who's going, before anyone has answered.
+struct NobodyGoingYet: View {
+    /// The member said they can't make it, so don't ask them to go first.
+    let declined: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            HStack(spacing: -10) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Circle()
+                        .fill(AppTheme.field)
+                        .overlay(
+                            Circle().strokeBorder(AppTheme.accent.opacity(0.45),
+                                                  style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                        )
+                        .overlay(
+                            Image(systemName: "person.fill")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.accent.opacity(0.5))
+                        )
+                        .frame(width: 34, height: 34)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("No one yet")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.ink)
+                Text(declined ? "When people say they're going, they'll show up here." : "Be the first to say you're going.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .cardStyle()
+    }
 }
