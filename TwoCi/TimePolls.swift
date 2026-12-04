@@ -74,9 +74,12 @@ struct TimePoll: Identifiable, Hashable {
     }
 
     /// "Closes Fri, Dec 11".
-    var closesLine: String {
+    var closesLine: String { "Closes \(closesDay)" }
+
+    /// "Fri, Dec 11", the last day to answer.
+    var closesDay: String {
         guard let date = Self.dayParser.date(from: closesOn) else { return "" }
-        return "Closes \(EventFormat.day(Self.eastern).string(from: date))"
+        return EventFormat.day(Self.eastern).string(from: date)
     }
 
     // MARK: Option wording
@@ -463,7 +466,7 @@ struct TimePollView: View {
             .disabled(!canSend || isSaving)
             .transition(.opacity.combined(with: .move(edge: .bottom)))
         } else if hasAnswered {
-            Label("Saved. You can change it until it closes. \(poll.closesLine).", systemImage: "checkmark.circle")
+            Label("Saved. You can change it until \(poll.closesDay).", systemImage: "checkmark.circle")
                 .font(.footnote)
                 .foregroundStyle(AppTheme.muted)
                 .frame(maxWidth: .infinity)
