@@ -118,6 +118,11 @@ struct ContentView: View {
             push.pendingEventID = nil
             await store.openEventFromNotification(id)
         }
+        .task(id: push.pendingPollID) {
+            guard let id = push.pendingPollID else { return }
+            push.pendingPollID = nil
+            await store.openPollFromNotification(id)
+        }
         .task(id: push.pendingURL) {
             // The 1:1 nudge: open Mark's Calendly, filled in.
             guard let url = push.pendingURL else { return }

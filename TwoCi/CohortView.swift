@@ -18,6 +18,12 @@ struct CohortView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let cohort = store.cohort {
                         header(cohort)
+                        ForEach(store.openTimePolls.filter { $0.cohortID == cohort.id }) { poll in
+                            NavigationLink(value: PollRoute(id: poll.id)) {
+                                TimePollCard(poll: poll)
+                            }
+                            .buttonStyle(.plain)
+                        }
                         privateSpace(cohort)
                         rosterSection
                     } else {
@@ -35,6 +41,9 @@ struct CohortView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { postID in
                 FeedDetailView(postID: postID)
+            }
+            .navigationDestination(for: PollRoute.self) { route in
+                TimePollView(pollID: route.id)
             }
             .navigationDestination(for: Member.self) { member in
                 MemberDetailView(member: member)
