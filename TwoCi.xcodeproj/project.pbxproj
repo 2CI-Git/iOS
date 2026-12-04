@@ -151,6 +151,7 @@
 				1A2B3C4D5E6F708192A0C002 /* Sources */,
 				1A2B3C4D5E6F708192A0C001 /* Frameworks */,
 				1A2B3C4D5E6F708192A0C003 /* Resources */,
+				1A2B3C4D5E6F708192A0C004 /* Set build number */,
 			);
 			buildRules = (
 			);
@@ -205,6 +206,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		1A2B3C4D5E6F708192A0C004 /* Set build number */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Set build number";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Release builds (Archive) get a build number from the time, so every\n# upload is higher than the last and nobody edits it by hand.\nif [ \"$CONFIGURATION\" = \"Release\" ]; then\n  /usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $(date -u +%Y%m%d%H%M)\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		1A2B3C4D5E6F708192A0C002 /* Sources */ = {
@@ -372,6 +392,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				DEVELOPMENT_ASSET_PATHS = "";
 				CODE_SIGN_ENTITLEMENTS = TwoCi/TwoCi.entitlements;
 				DEVELOPMENT_TEAM = FHH52VG84W;
@@ -408,6 +429,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				DEVELOPMENT_ASSET_PATHS = "";
 				CODE_SIGN_ENTITLEMENTS = TwoCi/TwoCi.entitlements;
 				DEVELOPMENT_TEAM = FHH52VG84W;
