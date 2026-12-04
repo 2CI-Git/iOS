@@ -5,6 +5,7 @@ struct ContentView: View {
     @StateObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab = .feed
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
     @ObservedObject private var push = PushManager.shared
 
     /// The four tabs. The title doubles as the screen name sent with feedback.
@@ -45,6 +46,9 @@ struct ContentView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: store.needsOnboarding)
+        .preferredColorScheme(appearance.colorScheme)
+        .onAppear { appearance.applyToWindows() }
+        .onChange(of: appearance) { _, new in new.applyToWindows() }
         .environmentObject(store)
         .task {
             await store.load()

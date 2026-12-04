@@ -30,7 +30,8 @@ struct MockDataStore {
         city: "Scottsdale",
         startsOn: ISO8601DateFormatter().date(from: "2026-02-18T00:00:00Z"),
         endsOn: ISO8601DateFormatter().date(from: "2026-02-20T00:00:00Z"),
-        status: "completed"
+        status: "completed",
+        emoji: "🌵"
     )
 
     static let denver = CohortSummary(
