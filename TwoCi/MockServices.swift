@@ -77,7 +77,7 @@ struct MockDataStore {
             Member(
                 id: UUID(uuidString: "00000000-0000-0000-0000-000000000005")!,
                 name: "Nora Ellis", role: .council, title: "Former COO", company: "Hearth Systems",
-                city: "Charlotte", state: "NC", cohort: Self.denver, function: "Operations",
+                city: "Charlotte", state: "NC", cohort: Self.scottsdale, cohorts: [Self.scottsdale, Self.denver], function: "Operations",
                 challenges: [challenges[0]], goals: [],
                 email: "nora@example.com", phone: "(704) 555-0119", onboardingCompletedAt: Date()
             )

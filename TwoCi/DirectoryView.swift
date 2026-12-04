@@ -10,7 +10,7 @@ struct DirectoryView: View {
     private func options(for facet: DirectoryFilter) -> [String] {
         switch facet {
         case .cohort:
-            let cohorts = Set(store.members.compactMap(\.cohort)).sorted { $0.number < $1.number }
+            let cohorts = Set(store.members.flatMap(\.allCohorts)).sorted { $0.number < $1.number }
             var options = cohorts.map(\.shortLabel)
             if store.members.contains(where: { $0.role == .council }) { options.append("Council") }
             return options
@@ -23,7 +23,7 @@ struct DirectoryView: View {
 
     private func member(_ member: Member, matches value: String, in facet: DirectoryFilter) -> Bool {
         switch facet {
-        case .cohort: value == "Council" ? member.role == .council : member.cohort?.shortLabel == value
+        case .cohort: value == "Council" ? member.role == .council : member.allCohorts.contains { $0.shortLabel == value }
         case .area: member.areaOrCity == value
         case .challenge: member.challenges.contains { $0.name == value }
         }
@@ -148,7 +148,7 @@ struct DirectoryView: View {
     /// "Cohort 2 · 🌵 Scottsdale".
     private func buttonText(_ value: String, in facet: DirectoryFilter) -> String {
         guard facet == .cohort,
-              let cohort = store.members.lazy.compactMap(\.cohort).first(where: { $0.shortLabel == value })
+              let cohort = store.members.lazy.flatMap(\.allCohorts).first(where: { $0.shortLabel == value })
         else { return value }
         return cohort.emoji.isEmpty ? "Cohort \(cohort.number)" : "\(cohort.emoji) Cohort \(cohort.number)"
     }
@@ -207,7 +207,7 @@ private extension Member {
             F(kind: .company, text: company),
             F(kind: .function, text: function),
             F(kind: .place, text: [place, area].filter { !$0.isEmpty }.joined(separator: " ")),
-            F(kind: .cohort, text: [cohortLabel, role == .council ? "Council" : ""].joined(separator: " ")),
+            F(kind: .cohort, text: (allCohorts.map(\.shortLabel) + [role == .council ? "Council" : ""]).joined(separator: " ")),
             F(kind: .headline, text: headline),
         ]
         fields += challenges.map { F(kind: .challenge, text: $0.name) }
@@ -343,7 +343,9 @@ struct MemberDetailView: View {
                     if !member.place.isEmpty {
                         ProfileFactRow(label: "City", value: member.place)
                     }
-                    if !member.cohortLabel.isEmpty {
+                    if member.allCohorts.count > 1 {
+                        ProfileFactRow(label: "Cohorts", value: member.allCohorts.map { [$0.shortLabel, $0.dateRange ?? ""].filter { !$0.isEmpty }.joined(separator: " · ") }.joined(separator: "\n"))
+                    } else if !member.cohortLabel.isEmpty {
                         ProfileFactRow(label: "Cohort", value: [member.cohortLabel, member.cohort?.dateRange ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                     }
                     if !member.function.isEmpty {

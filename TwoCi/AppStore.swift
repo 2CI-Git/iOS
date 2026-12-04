@@ -32,10 +32,13 @@ final class AppStore: ObservableObject {
         allCohortPosts.filter { $0.cohortID != nil && $0.cohortID == cohort?.id }
     }
 
-    /// Admins can open any cohort's space. Newest cohort first.
+    /// The cohort spaces the viewer can open: every cohort for admins, or
+    /// each of their own. Newest cohort first.
     var viewableCohorts: [CohortSummary] {
-        guard permissions.contains(.cohortReadAll) else { return [] }
-        return Set(members.compactMap(\.cohort)).sorted { $0.number > $1.number }
+        let pool = permissions.contains(.cohortReadAll)
+            ? members.flatMap(\.allCohorts)
+            : currentMember?.allCohorts ?? []
+        return Set(pool).sorted { $0.number > $1.number }
     }
 
     func viewCohort(_ summary: CohortSummary) {
@@ -157,12 +160,22 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Profiles with every cohort each member is in. Falls back to one cohort
+    /// each on a database without migration 0014.
+    private func selectProfiles() async throws -> [ProfileRow] {
+        let cohortColumns = "id,number,name,city,starts_on,ends_on,status,emoji"
+        let base = "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(\(cohortColumns)),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))"
+        let query = ["is_active": "eq.true", "order": "name.asc"]
+        do {
+            return try await client.select([ProfileRow].self, from: "member_profiles", query: query.merging(["select": base + ",member_cohorts(cohorts(\(cohortColumns)))"]) { $1 })
+        } catch {
+            print("[2CI] Loading profiles without member_cohorts: \(error)")
+            return try await client.select([ProfileRow].self, from: "member_profiles", query: query.merging(["select": base]) { $1 })
+        }
+    }
+
     private func reload(profileID: UUID) async throws {
-        async let profileRows = client.select([ProfileRow].self, from: "member_profiles", query: [
-            "select": "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(id,number,name,city,starts_on,ends_on,status,emoji),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))",
-            "is_active": "eq.true",
-            "order": "name.asc"
-        ])
+        async let profileRows = selectProfiles()
         async let phoneRows = client.select([PhoneRow].self, from: "member_phones", query: [
             "select": "member_profile_id,phone_number,hide_phone"
         ])
@@ -207,11 +220,12 @@ final class AppStore: ObservableObject {
         permissions = Set(try await permissionRows.compactMap(Permission.init(rawValue:)))
         feedPosts = posts.filter { $0.cohortID == nil }
         allCohortPosts = posts.filter { $0.cohortID != nil }
-        // Keep an admin on the cohort they were looking at across refreshes.
-        if let current = cohort, me.cohort == nil, let same = viewableCohorts.first(where: { $0.id == current.id }) {
+        // Stay on the cohort they were looking at across refreshes. Otherwise
+        // open their newest cohort, or an admin's newest overall.
+        if let current = cohort, let same = viewableCohorts.first(where: { $0.id == current.id }) {
             cohort = same
         } else {
-            cohort = me.cohort ?? viewableCohorts.first
+            cohort = viewableCohorts.first(where: me.isIn) ?? me.cohort ?? viewableCohorts.first
         }
         challengeOptions = try await labelRows.map { AffinityLabel(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
         goalOptions = try await goalRows.map { Goal(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
@@ -656,9 +670,11 @@ private struct ProfileRow: Decodable {
     let email: String
     let onboardingCompletedAt: Date?
     let cohorts: CohortRow?
+    let memberCohorts: [CohortLink]?
     let memberAffinityLabels: [LabelLink]
     let memberGoals: [GoalLink]
 
+    struct CohortLink: Decodable { let cohorts: CohortRow? }
     struct LabelLink: Decodable { let affinityLabels: LabelRow? }
     struct GoalLink: Decodable { let goals: GoalRow? }
 }
@@ -672,6 +688,10 @@ private struct CohortRow: Decodable {
     let endsOn: Date?
     let status: String
     let emoji: String?
+
+    var summary: CohortSummary {
+        CohortSummary(id: id, number: number, name: name, city: city ?? "", startsOn: startsOn, endsOn: endsOn, status: status, emoji: emoji ?? "")
+    }
 }
 
 private struct LabelRow: Decodable {
@@ -732,9 +752,8 @@ private extension Member {
             area: row.area,
             latitude: row.latitude,
             longitude: row.longitude,
-            cohort: row.cohorts.map {
-                CohortSummary(id: $0.id, number: $0.number, name: $0.name, city: $0.city ?? "", startsOn: $0.startsOn, endsOn: $0.endsOn, status: $0.status, emoji: $0.emoji ?? "")
-            },
+            cohort: row.cohorts?.summary,
+            cohorts: (row.memberCohorts ?? []).compactMap { $0.cohorts?.summary }.sorted { $0.number < $1.number },
             function: row.function,
             headline: row.profileHeadline,
             linkedinURL: row.linkedinUrl,

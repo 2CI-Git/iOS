@@ -101,7 +101,11 @@ struct Member: Identifiable, Hashable {
     var area: String = ""
     var latitude: Double?
     var longitude: Double?
+    /// Their first (lowest-numbered) cohort.
     var cohort: CohortSummary?
+    /// Every cohort they're in, lowest number first. Some Council members
+    /// are in several. Empty when the database only gave `cohort`.
+    var cohorts: [CohortSummary] = []
     var function: String
     var headline: String = ""
     var linkedinURL: String = ""
@@ -114,7 +118,24 @@ struct Member: Identifiable, Hashable {
     var hidePhone = false
     var onboardingCompletedAt: Date?
 
-    var cohortLabel: String { cohort?.shortLabel ?? (role == .council ? "Council" : "") }
+    var allCohorts: [CohortSummary] { cohorts.isEmpty ? [cohort].compactMap { $0 } : cohorts }
+
+    func isIn(_ cohort: CohortSummary) -> Bool { allCohorts.contains { $0.id == cohort.id } }
+
+    /// "Cohort 2 · 🌵 Scottsdale", or "Cohorts 2 and 4" for several.
+    var cohortLabel: String {
+        let all = allCohorts
+        switch all.count {
+        case 0: return role == .council ? "Council" : ""
+        case 1: return all[0].shortLabel
+        default:
+            let numbers = all.map { String($0.number) }
+            let list = numbers.count == 2
+                ? numbers.joined(separator: " and ")
+                : numbers.dropLast().joined(separator: ", ") + ", and " + numbers.last!
+            return "Cohorts \(list)"
+        }
+    }
 
     /// "Seattle, WA"
     var place: String {

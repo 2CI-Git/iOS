@@ -9,7 +9,7 @@ struct CohortView: View {
 
     private var roster: [Member] {
         guard let cohort = store.cohort else { return [] }
-        return store.members.filter { $0.cohort?.id == cohort.id }
+        return store.members.filter { $0.isIn(cohort) }
     }
 
     var body: some View {
@@ -54,7 +54,7 @@ struct CohortView: View {
 
     private func header(_ cohort: CohortSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if isVisiting {
+            if store.viewableCohorts.count > 1 {
                 Menu {
                     Picker("Cohort", selection: Binding(
                         get: { cohort.id },
@@ -106,9 +106,10 @@ struct CohortView: View {
         .cardStyle()
     }
 
-    /// An admin looking in on cohorts they weren't part of.
+    /// An admin looking in on a cohort they aren't part of.
     private var isVisiting: Bool {
-        store.currentMember?.cohort == nil && store.viewableCohorts.count > 1
+        guard let cohort = store.cohort, let me = store.currentMember else { return false }
+        return !me.isIn(cohort)
     }
 
     private func cohortEyebrow(_ cohort: CohortSummary) -> some View {
