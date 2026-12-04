@@ -64,6 +64,10 @@ final class AppStore: ObservableObject {
     @Published var bookingURL: URL?
     /// An event to open, set when a notification is tapped.
     @Published var requestedEvent: UUID?
+    /// Find a time polls the member is asked in (TimePolls.swift).
+    @Published var timePolls: [TimePoll] = []
+    /// A poll to open, set when a notification is tapped.
+    @Published var requestedPoll: UUID?
     /// A tab to switch to, set when a notification is tapped.
     @Published var requestedTab: ContentView.Tab?
     /// Extra emails (ExtraEmails.swift).
@@ -616,6 +620,7 @@ final class AppStore: ObservableObject {
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
         events = demo.events(me: me, roster: roster)
+        timePolls = demo.timePolls(me: me, roster: roster)
         extraEmails = [
             ExtraEmail(id: UUID(), memberID: me.id, email: "me@personal.example", isConfirmed: true),
             ExtraEmail(id: UUID(), memberID: me.id, email: "me@newjob.example", isConfirmed: false),

@@ -17,6 +17,8 @@ final class PushManager: NSObject, ObservableObject {
 
     /// A post the member tapped a notification for, waiting to be opened.
     @Published var pendingPostID: UUID?
+    /// A Find a time poll the member tapped a notification for.
+    @Published var pendingPollID: UUID?
     /// An event the member tapped a notification for.
     @Published var pendingEventID: UUID?
     /// A page to open from a notification (the 1:1 nudge opens Calendly).
@@ -61,9 +63,11 @@ final class PushManager: NSObject, ObservableObject {
         deviceToken = token.map { String(format: "%02x", $0) }.joined()
     }
 
-    fileprivate func handleTap(postID raw: String?, eventID: String?, url: String?) {
+    fileprivate func handleTap(postID raw: String?, pollID: String?, eventID: String?, url: String?) {
         if let raw, let id = UUID(uuidString: raw) {
             pendingPostID = id
+        } else if let pollID, let id = UUID(uuidString: pollID) {
+            pendingPollID = id
         } else if let eventID, let id = UUID(uuidString: eventID) {
             pendingEventID = id
         } else if let url, let link = URL(string: url), link.scheme == "https" {
@@ -87,10 +91,11 @@ extension PushManager: UNUserNotificationCenterDelegate {
     ) async {
         let info = response.notification.request.content.userInfo
         let postID = info["post_id"] as? String
+        let pollID = info["poll_id"] as? String
         let eventID = info["event_id"] as? String
         let url = info["url"] as? String
         await MainActor.run {
-            PushManager.shared.handleTap(postID: postID, eventID: eventID, url: url)
+            PushManager.shared.handleTap(postID: postID, pollID: pollID, eventID: eventID, url: url)
         }
     }
 }

@@ -177,6 +177,13 @@ struct EventsView: View {
                         subtitle: "Where the network gets together next."
                     )
 
+                    ForEach(store.openTimePolls) { poll in
+                        NavigationLink(value: PollRoute(id: poll.id)) {
+                            TimePollCard(poll: poll)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     OneOnOneCard()
 
                     let groups = months
@@ -213,15 +220,25 @@ struct EventsView: View {
             .navigationDestination(for: UUID.self) { id in
                 EventDetailView(eventID: id)
             }
+            .navigationDestination(for: PollRoute.self) { route in
+                TimePollView(pollID: route.id)
+            }
             .onChange(of: store.requestedEvent) { _, id in openRequested(id) }
+            .onChange(of: store.requestedPoll) { _, id in openRequestedPoll(id) }
             // A notification tapped before this tab was ever shown.
-            .onAppear { openRequested(store.requestedEvent) }
+            .onAppear {
+                openRequested(store.requestedEvent)
+                openRequestedPoll(store.requestedPoll)
+            }
             #if DEBUG
             .task {
                 if ScreenshotMode.is("event"), let first = store.events.first(where: { !$0.isOver && $0.rsvpEnabled }) {
                     path.append(first.id)
                 }
                 // An event nobody has answered yet, with no description.
+                if ScreenshotMode.is("poll"), let poll = store.openTimePolls.first(where: { $0.answer(of: store.currentMember?.id) != nil }) {
+                    path.append(PollRoute(id: poll.id))
+                }
                 if ScreenshotMode.is("event-empty"), let bare = store.events.first(where: { $0.rsvps.isEmpty && !$0.isOver }) {
                     path.append(bare.id)
                 }
@@ -229,6 +246,13 @@ struct EventsView: View {
             #endif
         }
         .background(AppTheme.navy.ignoresSafeArea())
+    }
+
+    private func openRequestedPoll(_ id: UUID?) {
+        guard let id else { return }
+        store.requestedPoll = nil
+        path = NavigationPath()
+        path.append(PollRoute(id: id))
     }
 
     private func openRequested(_ id: UUID?) {
@@ -709,6 +733,7 @@ extension AppStore {
         } catch {
             print("[2CI] Events not loaded: \(error)")
         }
+        await loadTimePolls()
     }
 
     /// Going, Can't make it, or nil to take the answer back.
@@ -844,8 +869,8 @@ private struct SettingRow: Decodable {
 struct EventHero: View {
     let event: NetworkEvent
 
-    private static let top = Color(red: 0.541, green: 0.137, blue: 0.314)    // #8A2350
-    private static let bottom = Color(red: 0.306, green: 0.063, blue: 0.161) // #4E1029
+    static let top = Color(red: 0.541, green: 0.137, blue: 0.314)    // #8A2350
+    static let bottom = Color(red: 0.306, green: 0.063, blue: 0.161) // #4E1029
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

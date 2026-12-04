@@ -226,6 +226,7 @@ enum JSONValue: Encodable, Equatable {
     case string(String)
     case number(Double)
     case bool(Bool)
+    case array([JSONValue])
     case null
 
     static func uuid(_ value: UUID) -> JSONValue { .string(value.uuidString.lowercased()) }
@@ -239,6 +240,7 @@ enum JSONValue: Encodable, Equatable {
         case .string(let value): try container.encode(value)
         case .number(let value): try container.encode(value)
         case .bool(let value): try container.encode(value)
+        case .array(let values): try container.encode(values)
         case .null: try container.encodeNil()
         }
     }

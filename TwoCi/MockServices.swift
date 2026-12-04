@@ -178,4 +178,47 @@ struct MockDataStore {
             ),
         ]
     }
+
+    /// Two Find a time polls: the cohort's monthly pattern (not answered
+    /// yet) and an area dinner (answered).
+    func timePolls(me: Member, roster: [Member]) -> [TimePoll] {
+        let cal = Calendar.current
+        func at(_ days: Int, _ hour: Int, _ minute: Int = 0, zone: String = "America/New_York") -> Date {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = TimeZone(identifier: zone)!
+            let day = cal.date(byAdding: .day, value: days, to: .now)!
+            return c.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+        }
+        let others = roster.filter { $0.id != me.id }.map(\.id)
+        let closes = TimePoll.dayEastern(cal.date(byAdding: .day, value: 7, to: .now)!)
+        return [
+            TimePoll(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000f1")!, purpose: .pattern,
+                cohortID: me.cohort?.id, eventID: nil, title: "Cohort \(me.cohort?.number ?? 2) monthly call",
+                note: "Setting our pattern for next year.",
+                kind: .cohortCall, place: "", address: "", hasVideo: true, durationMinutes: 60,
+                closesOn: closes, status: "open", pickedOptionID: nil, createdBy: nil,
+                options: [
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000001f1")!, position: 0, startsAt: at(38, 12), timeZoneID: "America/New_York", weekOfMonth: 2, voterIDs: Array(others.prefix(3))),
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000001f2")!, position: 1, startsAt: at(33, 8), timeZoneID: "America/New_York", weekOfMonth: 1, voterIDs: Array(others.dropFirst(3).prefix(1))),
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000001f3")!, position: 2, startsAt: at(53, 16), timeZoneID: "America/New_York", weekOfMonth: -1, voterIDs: Array(others.prefix(2))),
+                ],
+                answers: others.map { TimePoll.Answer(memberID: $0, noneWork: false) }
+            ),
+            TimePoll(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000f2")!, purpose: .new,
+                cohortID: nil, eventID: nil, title: "Atlanta dinner while Mark is in town",
+                note: "I'm in Atlanta that week and would love to get everyone around one table.",
+                kind: .dinner, place: "Kimball House", address: "303 E Howard Ave, Decatur, GA", hasVideo: false, durationMinutes: 120,
+                closesOn: TimePoll.dayEastern(cal.date(byAdding: .day, value: 4, to: .now)!), status: "open", pickedOptionID: nil, createdBy: nil,
+                options: [
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000002f1")!, position: 0, startsAt: at(10, 18, 30), timeZoneID: "America/New_York", weekOfMonth: nil, voterIDs: [me.id] + others.prefix(1)),
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000002f2")!, position: 1, startsAt: at(11, 19), timeZoneID: "America/New_York", weekOfMonth: nil, voterIDs: Array(others.dropFirst(2).prefix(1))),
+                    .init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000002f3")!, position: 2, startsAt: at(12, 18, 30), timeZoneID: "America/New_York", weekOfMonth: nil, voterIDs: [me.id] + others.prefix(2)),
+                ],
+                answers: ([me.id] + others.prefix(3)).map { TimePoll.Answer(memberID: $0, noneWork: false) }
+                    + others.dropFirst(3).prefix(1).map { TimePoll.Answer(memberID: $0, noneWork: true) }
+            ),
+        ]
+    }
 }
