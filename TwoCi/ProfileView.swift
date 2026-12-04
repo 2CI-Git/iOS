@@ -244,6 +244,7 @@ struct SettingsView: View {
     @State private var deletionRequested = false
     @State private var notificationStatus: UNAuthorizationStatus?
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some View {
         NavigationStack {
@@ -268,6 +269,21 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Or shake your phone on any tab.")
+                }
+                .listRowBackground(AppTheme.cardBackground)
+
+                Section {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(Appearance.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Appearance")
+                } footer: {
+                    Text("Match phone switches between light and dark with your iPhone.")
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
