@@ -61,9 +61,14 @@ struct CohortSummary: Identifiable, Hashable {
     let startsOn: Date?
     let endsOn: Date?
     let status: String
+    /// Set by admins in the portal, or blank.
+    var emoji: String = ""
 
-    /// "Cohort 5 · Charlotte"
-    var shortLabel: String { "Cohort \(number) · \(city)" }
+    /// "🌵 Scottsdale", or just the city when the cohort has no emoji.
+    var cityLabel: String { emoji.isEmpty ? city : "\(emoji) \(city)" }
+
+    /// "Cohort 2 · 🌵 Scottsdale"
+    var shortLabel: String { "Cohort \(number) · \(cityLabel)" }
 
     /// "2–4 Feb 2027", or nil when dates are not set yet.
     var dateRange: String? {

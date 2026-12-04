@@ -136,7 +136,3 @@ struct EmptyStateView: View {
         .padding(.horizontal, 24)
     }
 }
-
-func displayPlace(_ value: String) -> String {
-    value.localizedCaseInsensitiveContains("scottsdale") ? "🌵 \(value)" : value
-}

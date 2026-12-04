@@ -139,7 +139,7 @@ final class AppStore: ObservableObject {
 
     private func reload(profileID: UUID) async throws {
         async let profileRows = client.select([ProfileRow].self, from: "member_profiles", query: [
-            "select": "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(id,number,name,city,starts_on,ends_on,status),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))",
+            "select": "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(id,number,name,city,starts_on,ends_on,status,emoji),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))",
             "is_active": "eq.true",
             "order": "name.asc"
         ])
@@ -640,6 +640,7 @@ private struct CohortRow: Decodable {
     let startsOn: Date?
     let endsOn: Date?
     let status: String
+    let emoji: String?
 }
 
 private struct LabelRow: Decodable {
@@ -701,7 +702,7 @@ private extension Member {
             latitude: row.latitude,
             longitude: row.longitude,
             cohort: row.cohorts.map {
-                CohortSummary(id: $0.id, number: $0.number, name: $0.name, city: $0.city ?? "", startsOn: $0.startsOn, endsOn: $0.endsOn, status: $0.status)
+                CohortSummary(id: $0.id, number: $0.number, name: $0.name, city: $0.city ?? "", startsOn: $0.startsOn, endsOn: $0.endsOn, status: $0.status, emoji: $0.emoji ?? "")
             },
             function: row.function,
             headline: row.profileHeadline,

@@ -128,7 +128,7 @@ struct DirectoryView: View {
                 HStack(spacing: 8) {
                     chip("Everyone", isSelected: selectedValue == nil) { selectedValue = nil }
                     ForEach(filterOptions, id: \.self) { value in
-                        chip(selectedFilter == .area ? displayPlace(value) : value, isSelected: selectedValue == value) {
+                        chip(value, isSelected: selectedValue == value) {
                             selectedValue = value
                         }
                     }
@@ -206,7 +206,7 @@ struct MemberCard: View {
                         .foregroundStyle(AppTheme.muted)
                 }
 
-                Text([displayPlace(member.place), member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([member.place, member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.strong)
 
@@ -275,7 +275,7 @@ struct MemberDetailView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     if !member.place.isEmpty {
-                        ProfileFactRow(label: "City", value: displayPlace(member.place))
+                        ProfileFactRow(label: "City", value: member.place)
                     }
                     if !member.cohortLabel.isEmpty {
                         ProfileFactRow(label: "Cohort", value: member.cohortLabel)

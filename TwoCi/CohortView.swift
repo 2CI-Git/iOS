@@ -80,7 +80,7 @@ struct CohortView: View {
                 cohortEyebrow(cohort)
             }
 
-            Text(displayPlace(cohort.city))
+            Text(cohort.cityLabel)
                 .font(.largeTitle.bold())
                 .foregroundStyle(AppTheme.ink)
 
