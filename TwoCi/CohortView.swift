@@ -56,15 +56,18 @@ struct CohortView: View {
         VStack(alignment: .leading, spacing: 10) {
             if isVisiting {
                 Menu {
-                    ForEach(store.viewableCohorts) { option in
-                        Button {
-                            store.viewCohort(option)
-                        } label: {
-                            if option.id == cohort.id {
-                                Label(option.shortLabel, systemImage: "checkmark")
-                            } else {
+                    Picker("Cohort", selection: Binding(
+                        get: { cohort.id },
+                        set: { id in
+                            if let option = store.viewableCohorts.first(where: { $0.id == id }) { store.viewCohort(option) }
+                        }
+                    )) {
+                        ForEach(store.viewableCohorts) { option in
+                            VStack {
                                 Text(option.shortLabel)
+                                if let dates = option.dateRange { Text(dates) }
                             }
+                            .tag(option.id)
                         }
                     }
                 } label: {

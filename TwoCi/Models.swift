@@ -71,9 +71,20 @@ struct CohortSummary: Identifiable, Hashable {
     var shortLabel: String { "Cohort \(number) · \(cityLabel)" }
 
     /// "2–4 Feb 2027", or nil when dates are not set yet.
+    ///
+    /// A cohort that has already happened shows only its month: "Feb 2026".
+    /// Upcoming and running cohorts keep their real dates, so members can
+    /// point a friend at them.
     var dateRange: String? {
         guard let startsOn else { return nil }
-        return CohortDates.format(start: startsOn, end: endsOn)
+        return hasHappened ? CohortDates.monthYear(startsOn) : CohortDates.format(start: startsOn, end: endsOn)
+    }
+
+    /// Over, by its status or by its last day being before today.
+    var hasHappened: Bool {
+        if status == "completed" { return true }
+        guard let last = endsOn ?? startsOn else { return false }
+        return CohortDates.isBeforeToday(last)
     }
 }
 
@@ -202,6 +213,24 @@ enum RelativeTime {
 }
 
 enum CohortDates {
+    /// "Feb 2026". Dates are stored as UTC midnights.
+    static func monthYear(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM yyyy"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter.string(from: date)
+    }
+
+    /// True when the date's day is before the member's today.
+    static func isBeforeToday(_ date: Date, now: Date = .now) -> Bool {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let day = utc.dateComponents([.year, .month, .day], from: date)
+        let today = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        return (day.year!, day.month!, day.day!) < (today.year!, today.month!, today.day!)
+    }
+
     static func format(start: Date, end: Date?) -> String {
         let calendar = Calendar(identifier: .gregorian)
         let day = DateFormatter()

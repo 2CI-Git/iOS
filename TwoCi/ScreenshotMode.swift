@@ -23,7 +23,7 @@ enum ScreenshotMode {
 
     static var initialTab: ContentView.Tab {
         switch screen ?? "" {
-        case "directory", "directory-empty", "directory-search", "member": .directory
+        case "directory", "directory-empty", "directory-search", "directory-filtered", "member": .directory
         case "cohort", "cohort-empty", "cohort-none": .cohort
         case "you", "settings", "edit": .you
         default: .feed
