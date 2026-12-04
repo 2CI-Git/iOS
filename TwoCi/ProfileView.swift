@@ -187,11 +187,15 @@ struct PhotoPickerRow: View {
                     }
                 }
 
-            PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
-                Text(member.avatarURL.isEmpty ? "Add a photo" : "Change photo")
-                    .font(.subheadline.weight(.semibold))
+            VStack(alignment: .leading, spacing: 10) {
+                PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
+                    Label(member.avatarURL.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.on.rectangle")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .disabled(isUploading)
+
+                LinkedInPhotoButton(isWorking: $isUploading, errorMessage: $errorMessage)
             }
-            .disabled(isUploading)
 
             Spacer()
         }
