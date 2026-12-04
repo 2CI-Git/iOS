@@ -381,11 +381,13 @@ struct MemberDetailView: View {
             Text("Get in touch")
                 .font(.headline)
 
-            if let url = URL(string: "mailto:\(member.email)") {
-                Link(destination: url) {
-                    ContactActionRow(title: "Email", detail: member.email, systemImage: "envelope.fill")
+            ForEach([member.email] + store.otherEmails(of: member.id), id: \.self) { email in
+                if let url = URL(string: "mailto:\(email)") {
+                    Link(destination: url) {
+                        ContactActionRow(title: "Email", detail: email, systemImage: "envelope.fill")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
 
             if let phone = member.phone {

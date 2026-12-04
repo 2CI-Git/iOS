@@ -59,6 +59,8 @@ final class AppStore: ObservableObject {
     @Published var requestedEvent: UUID?
     /// A tab to switch to, set when a notification is tapped.
     @Published var requestedTab: ContentView.Tab?
+    /// Extra emails (ExtraEmails.swift).
+    @Published var extraEmails: [ExtraEmail] = []
 
     struct PostRequest: Equatable {
         let id: UUID
@@ -115,6 +117,7 @@ final class AppStore: ObservableObject {
             try await reload(profileID: profileID)
             loadState = .live
             await loadEvents(profileID: profileID)
+            await loadExtraEmails()
         } catch AuthError.sessionExpired {
             // AuthManager has already signed out and explained why.
         } catch {
@@ -131,6 +134,7 @@ final class AppStore: ObservableObject {
         do {
             try await reload(profileID: id)
             await loadEvents(profileID: id)
+            await loadExtraEmails()
         } catch {
             print("[2CI] Refresh failed: \(error)")
         }
@@ -593,6 +597,10 @@ final class AppStore: ObservableObject {
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
         events = demo.events(me: me, roster: roster)
+        extraEmails = [
+            ExtraEmail(id: UUID(), memberID: me.id, email: "me@personal.example", isConfirmed: true),
+            ExtraEmail(id: UUID(), memberID: me.id, email: "me@newjob.example", isConfirmed: false),
+        ]
         bookingURL = URL(string: "https://calendly.com/mark-zvgg/2ci-coaching-session")
         #if DEBUG
         if ScreenshotMode.hasNoPosts {

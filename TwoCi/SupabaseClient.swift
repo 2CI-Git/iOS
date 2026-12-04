@@ -249,11 +249,15 @@ enum SupabaseError: LocalizedError {
     case offline
     case notPermitted(table: String)
     case limitReached(String)
+    /// A message the database wrote for members (raised with hint '2ci').
+    case refused(String)
     case unexpectedData(path: String)
     case server(status: Int)
 
     static func from(status: Int, body: Data, path: String) -> SupabaseError {
-        let message = (try? JSONDecoder().decode(PostgrestError.self, from: body))?.message ?? ""
+        let decoded = try? JSONDecoder().decode(PostgrestError.self, from: body)
+        let message = decoded?.message ?? ""
+        if decoded?.hint == "2ci", !message.isEmpty { return .refused(message) }
         if message.contains("at most") { return .limitReached(message) }
         if status == 401 || status == 403 || message.contains("row-level security") || message.contains("permission denied") {
             return .notPermitted(table: path)
@@ -271,6 +275,8 @@ enum SupabaseError: LocalizedError {
             message.contains("goal")
                 ? "You can pick up to \(PickLimits.goals) goals."
                 : "You can pick up to \(PickLimits.challenges) challenges."
+        case .refused(let message):
+            message
         case .unexpectedData:
             "2CI sent back something this version of the app doesn't understand. An update may be needed."
         case .server:
@@ -281,4 +287,5 @@ enum SupabaseError: LocalizedError {
 
 private struct PostgrestError: Decodable {
     let message: String
+    let hint: String?
 }

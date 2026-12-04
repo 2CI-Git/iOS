@@ -329,10 +329,9 @@ struct SettingsView: View {
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
+                EmailsSection()
+
                 Section {
-                    if let email = store.currentMember?.email {
-                        LabeledContent("Signed in as", value: email)
-                    }
                     Button(role: .destructive) {
                         Task {
                             await store.unregisterDevice()
