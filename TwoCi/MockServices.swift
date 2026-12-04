@@ -95,6 +95,15 @@ struct MockDataStore {
                 cohortID: nil, createdAt: now.addingTimeInterval(-3_600), replies: []
             ),
             FeedPost(
+                id: UUID(), author: roster[3], kind: .resource,
+                title: "Worth ten minutes before your next offsite",
+                body: "Drucker's take on what effective executives actually do still holds up. The chapter on contribution is the one I keep coming back to.\n\nhttps://en.wikipedia.org/wiki/The_Effective_Executive",
+                cohortID: nil, createdAt: now.addingTimeInterval(-5_400),
+                replies: [
+                    FeedReply(id: UUID(), author: roster[1], body: "Same. I reread it every January. There's a good summary at https://en.wikipedia.org/wiki/Peter_Drucker too.", createdAt: now.addingTimeInterval(-4_800))
+                ]
+            ),
+            FeedPost(
                 id: UUID(), author: roster[2], kind: .prompt,
                 title: "What conversation are you avoiding?",
                 body: "One prompt for the week: what's the hard conversation sitting on your calendar, and what would make it cleaner by Friday?",

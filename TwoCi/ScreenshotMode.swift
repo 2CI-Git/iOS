@@ -35,6 +35,7 @@ enum ScreenshotMode {
     /// presented.
     enum Sheet: String, Identifiable {
         case post, member, settings, edit, compose, feedback, refer
+        case postLink = "post-link"
         var id: String { rawValue }
     }
 
