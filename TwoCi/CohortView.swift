@@ -9,7 +9,7 @@ struct CohortView: View {
 
     private var roster: [Member] {
         guard let cohort = store.cohort else { return [] }
-        return store.members.filter { $0.cohort?.id == cohort.id }
+        return store.members.filter { $0.isIn(cohort) }
     }
 
     var body: some View {
@@ -54,17 +54,20 @@ struct CohortView: View {
 
     private func header(_ cohort: CohortSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if isVisiting {
+            if store.viewableCohorts.count > 1 {
                 Menu {
-                    ForEach(store.viewableCohorts) { option in
-                        Button {
-                            store.viewCohort(option)
-                        } label: {
-                            if option.id == cohort.id {
-                                Label(option.shortLabel, systemImage: "checkmark")
-                            } else {
+                    Picker("Cohort", selection: Binding(
+                        get: { cohort.id },
+                        set: { id in
+                            if let option = store.viewableCohorts.first(where: { $0.id == id }) { store.viewCohort(option) }
+                        }
+                    )) {
+                        ForEach(store.viewableCohorts) { option in
+                            VStack {
                                 Text(option.shortLabel)
+                                if let dates = option.dateRange { Text(dates) }
                             }
+                            .tag(option.id)
                         }
                     }
                 } label: {
@@ -103,9 +106,10 @@ struct CohortView: View {
         .cardStyle()
     }
 
-    /// An admin looking in on cohorts they weren't part of.
+    /// An admin looking in on a cohort they aren't part of.
     private var isVisiting: Bool {
-        store.currentMember?.cohort == nil && store.viewableCohorts.count > 1
+        guard let cohort = store.cohort, let me = store.currentMember else { return false }
+        return !me.isIn(cohort)
     }
 
     private func cohortEyebrow(_ cohort: CohortSummary) -> some View {

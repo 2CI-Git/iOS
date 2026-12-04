@@ -32,10 +32,13 @@ final class AppStore: ObservableObject {
         allCohortPosts.filter { $0.cohortID != nil && $0.cohortID == cohort?.id }
     }
 
-    /// Admins can open any cohort's space. Newest cohort first.
+    /// The cohort spaces the viewer can open: every cohort for admins, or
+    /// each of their own. Newest cohort first.
     var viewableCohorts: [CohortSummary] {
-        guard permissions.contains(.cohortReadAll) else { return [] }
-        return Set(members.compactMap(\.cohort)).sorted { $0.number > $1.number }
+        let pool = permissions.contains(.cohortReadAll)
+            ? members.flatMap(\.allCohorts)
+            : currentMember?.allCohorts ?? []
+        return Set(pool).sorted { $0.number > $1.number }
     }
 
     func viewCohort(_ summary: CohortSummary) {
@@ -50,6 +53,22 @@ final class AppStore: ObservableObject {
     /// A post to open on a given tab, set when a notification is tapped.
     @Published var requestedPost: PostRequest?
 
+    // Events (Events.swift).
+    @Published var events: [NetworkEvent] = []
+    @Published var oneOnOnes: [OneOnOne] = []
+    /// The member's go.the2ci.com name, once they've opened Refer a friend.
+    @Published var referralSlug: String?
+    /// A good moment to suggest a referral (see Referrals.swift).
+    @Published var referralMoment: ReferralMoment?
+    /// Mark's Calendly page for member 1:1s, from the portal's settings.
+    @Published var bookingURL: URL?
+    /// An event to open, set when a notification is tapped.
+    @Published var requestedEvent: UUID?
+    /// A tab to switch to, set when a notification is tapped.
+    @Published var requestedTab: ContentView.Tab?
+    /// Extra emails (ExtraEmails.swift).
+    @Published var extraEmails: [ExtraEmail] = []
+
     struct PostRequest: Equatable {
         let id: UUID
         let tab: ContentView.Tab
@@ -59,8 +78,8 @@ final class AppStore: ObservableObject {
     private var registeredToken: String?
 
     private let auth: AuthManager
-    private var client: SupabaseClient { SupabaseClient(auth: auth) }
-    private var isDemo: Bool { loadState == .demo }
+    var client: SupabaseClient { SupabaseClient(auth: auth) }
+    var isDemo: Bool { loadState == .demo }
 
     /// Real visits and the other activity counts for the portal's metrics.
     private(set) lazy var activity = VisitTracker { [weak self] kind in
@@ -104,6 +123,8 @@ final class AppStore: ObservableObject {
 
             try await reload(profileID: profileID)
             loadState = .live
+            await loadEvents(profileID: profileID)
+            await loadExtraEmails()
         } catch AuthError.sessionExpired {
             // AuthManager has already signed out and explained why.
         } catch {
@@ -119,6 +140,8 @@ final class AppStore: ObservableObject {
         guard !isDemo, let id = currentMember?.id else { return }
         do {
             try await reload(profileID: id)
+            await loadEvents(profileID: id)
+            await loadExtraEmails()
         } catch {
             print("[2CI] Refresh failed: \(error)")
         }
@@ -137,12 +160,22 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Profiles with every cohort each member is in. Falls back to one cohort
+    /// each on a database without migration 0014.
+    private func selectProfiles() async throws -> [ProfileRow] {
+        let cohortColumns = "id,number,name,city,starts_on,ends_on,status,emoji"
+        let base = "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(\(cohortColumns)),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))"
+        let query = ["is_active": "eq.true", "order": "name.asc"]
+        do {
+            return try await client.select([ProfileRow].self, from: "member_profiles", query: query.merging(["select": base + ",member_cohorts(cohorts(\(cohortColumns)))"]) { $1 })
+        } catch {
+            print("[2CI] Loading profiles without member_cohorts: \(error)")
+            return try await client.select([ProfileRow].self, from: "member_profiles", query: query.merging(["select": base]) { $1 })
+        }
+    }
+
     private func reload(profileID: UUID) async throws {
-        async let profileRows = client.select([ProfileRow].self, from: "member_profiles", query: [
-            "select": "id,user_id,role,name,title,company,city,state,county,area,latitude,longitude,function,profile_headline,linkedin_url,avatar_url,email,onboarding_completed_at,cohorts(id,number,name,city,starts_on,ends_on,status,emoji),member_affinity_labels(affinity_labels(id,name,family,sort_order)),member_goals(goals(id,name,sort_order))",
-            "is_active": "eq.true",
-            "order": "name.asc"
-        ])
+        async let profileRows = selectProfiles()
         async let phoneRows = client.select([PhoneRow].self, from: "member_phones", query: [
             "select": "member_profile_id,phone_number,hide_phone"
         ])
@@ -187,11 +220,12 @@ final class AppStore: ObservableObject {
         permissions = Set(try await permissionRows.compactMap(Permission.init(rawValue:)))
         feedPosts = posts.filter { $0.cohortID == nil }
         allCohortPosts = posts.filter { $0.cohortID != nil }
-        // Keep an admin on the cohort they were looking at across refreshes.
-        if let current = cohort, me.cohort == nil, let same = viewableCohorts.first(where: { $0.id == current.id }) {
+        // Stay on the cohort they were looking at across refreshes. Otherwise
+        // open their newest cohort, or an admin's newest overall.
+        if let current = cohort, let same = viewableCohorts.first(where: { $0.id == current.id }) {
             cohort = same
         } else {
-            cohort = me.cohort ?? viewableCohorts.first
+            cohort = viewableCohorts.first(where: me.isIn) ?? me.cohort ?? viewableCohorts.first
         }
         challengeOptions = try await labelRows.map { AffinityLabel(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
         goalOptions = try await goalRows.map { Goal(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
@@ -225,6 +259,7 @@ final class AppStore: ObservableObject {
         } else {
             allCohortPosts.insert(post, at: 0)
         }
+        offerReferral(.posted)
     }
 
     func editPost(_ post: FeedPost, title: String, body: String) async throws {
@@ -580,12 +615,22 @@ final class AppStore: ObservableObject {
         challengeOptions = demo.challenges
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
+        events = demo.events(me: me, roster: roster)
+        extraEmails = [
+            ExtraEmail(id: UUID(), memberID: me.id, email: "me@personal.example", isConfirmed: true),
+            ExtraEmail(id: UUID(), memberID: me.id, email: "me@newjob.example", isConfirmed: false),
+        ]
+        bookingURL = URL(string: "https://calendly.com/mark-zvgg/2ci-coaching-session")
         #if DEBUG
         if ScreenshotMode.hasNoPosts {
             feedPosts = []
             allCohortPosts = []
         }
         if ScreenshotMode.hasNoCohort { cohort = nil }
+        if ScreenshotMode.is("events-booked") {
+            let start = Calendar.current.date(byAdding: .day, value: 6, to: .now).map { Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: $0)! } ?? .now
+            oneOnOnes = [OneOnOne(id: "demo", startsAt: start, endsAt: start.addingTimeInterval(3_600), joinURL: URL(string: "https://zoom.us/j/1"), rescheduleURL: URL(string: "https://calendly.com/reschedulings/demo"))]
+        }
         #endif
         loadState = .demo
     }
@@ -625,9 +670,11 @@ private struct ProfileRow: Decodable {
     let email: String
     let onboardingCompletedAt: Date?
     let cohorts: CohortRow?
+    let memberCohorts: [CohortLink]?
     let memberAffinityLabels: [LabelLink]
     let memberGoals: [GoalLink]
 
+    struct CohortLink: Decodable { let cohorts: CohortRow? }
     struct LabelLink: Decodable { let affinityLabels: LabelRow? }
     struct GoalLink: Decodable { let goals: GoalRow? }
 }
@@ -641,6 +688,10 @@ private struct CohortRow: Decodable {
     let endsOn: Date?
     let status: String
     let emoji: String?
+
+    var summary: CohortSummary {
+        CohortSummary(id: id, number: number, name: name, city: city ?? "", startsOn: startsOn, endsOn: endsOn, status: status, emoji: emoji ?? "")
+    }
 }
 
 private struct LabelRow: Decodable {
@@ -701,9 +752,8 @@ private extension Member {
             area: row.area,
             latitude: row.latitude,
             longitude: row.longitude,
-            cohort: row.cohorts.map {
-                CohortSummary(id: $0.id, number: $0.number, name: $0.name, city: $0.city ?? "", startsOn: $0.startsOn, endsOn: $0.endsOn, status: $0.status, emoji: $0.emoji ?? "")
-            },
+            cohort: row.cohorts?.summary,
+            cohorts: (row.memberCohorts ?? []).compactMap { $0.cohorts?.summary }.sorted { $0.number < $1.number },
             function: row.function,
             headline: row.profileHeadline,
             linkedinURL: row.linkedinUrl,

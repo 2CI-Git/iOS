@@ -71,9 +71,20 @@ struct CohortSummary: Identifiable, Hashable {
     var shortLabel: String { "Cohort \(number) · \(cityLabel)" }
 
     /// "2–4 Feb 2027", or nil when dates are not set yet.
+    ///
+    /// A cohort that has already happened shows only its month: "Feb 2026".
+    /// Upcoming and running cohorts keep their real dates, so members can
+    /// point a friend at them.
     var dateRange: String? {
         guard let startsOn else { return nil }
-        return CohortDates.format(start: startsOn, end: endsOn)
+        return hasHappened ? CohortDates.monthYear(startsOn) : CohortDates.format(start: startsOn, end: endsOn)
+    }
+
+    /// Over, by its status or by its last day being before today.
+    var hasHappened: Bool {
+        if status == "completed" { return true }
+        guard let last = endsOn ?? startsOn else { return false }
+        return CohortDates.isBeforeToday(last)
     }
 }
 
@@ -90,7 +101,11 @@ struct Member: Identifiable, Hashable {
     var area: String = ""
     var latitude: Double?
     var longitude: Double?
+    /// Their first (lowest-numbered) cohort.
     var cohort: CohortSummary?
+    /// Every cohort they're in, lowest number first. Some Council members
+    /// are in several. Empty when the database only gave `cohort`.
+    var cohorts: [CohortSummary] = []
     var function: String
     var headline: String = ""
     var linkedinURL: String = ""
@@ -103,7 +118,24 @@ struct Member: Identifiable, Hashable {
     var hidePhone = false
     var onboardingCompletedAt: Date?
 
-    var cohortLabel: String { cohort?.shortLabel ?? (role == .council ? "Council" : "") }
+    var allCohorts: [CohortSummary] { cohorts.isEmpty ? [cohort].compactMap { $0 } : cohorts }
+
+    func isIn(_ cohort: CohortSummary) -> Bool { allCohorts.contains { $0.id == cohort.id } }
+
+    /// "Cohort 2 · 🌵 Scottsdale", or "Cohorts 2 and 4" for several.
+    var cohortLabel: String {
+        let all = allCohorts
+        switch all.count {
+        case 0: return role == .council ? "Council" : ""
+        case 1: return all[0].shortLabel
+        default:
+            let numbers = all.map { String($0.number) }
+            let list = numbers.count == 2
+                ? numbers.joined(separator: " and ")
+                : numbers.dropLast().joined(separator: ", ") + ", and " + numbers.last!
+            return "Cohorts \(list)"
+        }
+    }
 
     /// "Seattle, WA"
     var place: String {
@@ -163,6 +195,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
     case replies
     case cohortPosts = "cohort_posts"
     case announcements
+    case events
+    case oneOnOnes = "one_on_ones"
 
     var id: String { rawValue }
 
@@ -172,6 +206,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .replies: "Replies to your posts"
         case .cohortPosts: "Posts in your cohort"
         case .announcements: "Announcements from Mark"
+        case .events: "Events"
+        case .oneOnOnes: "1:1 reminders"
         }
     }
 
@@ -181,6 +217,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .replies: "When someone answers something you posted."
         case .cohortPosts: "When someone posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
+        case .events: "A new event for you, or one that moved or was cancelled."
+        case .oneOnOnes: "An occasional nudge when it's been a while since your last 1:1 with Mark."
         }
     }
 }
@@ -202,6 +240,24 @@ enum RelativeTime {
 }
 
 enum CohortDates {
+    /// "Feb 2026". Dates are stored as UTC midnights.
+    static func monthYear(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM yyyy"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter.string(from: date)
+    }
+
+    /// True when the date's day is before the member's today.
+    static func isBeforeToday(_ date: Date, now: Date = .now) -> Bool {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let day = utc.dateComponents([.year, .month, .day], from: date)
+        let today = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        return (day.year!, day.month!, day.day!) < (today.year!, today.month!, today.day!)
+    }
+
     static func format(start: Date, end: Date?) -> String {
         let calendar = Calendar(identifier: .gregorian)
         let day = DateFormatter()

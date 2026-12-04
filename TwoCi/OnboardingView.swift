@@ -179,6 +179,8 @@ struct OnboardingView: View {
         case .replies: "arrowshape.turn.up.left.fill"
         case .cohortPosts: "lock.fill"
         case .announcements: "megaphone.fill"
+        case .events: "calendar"
+        case .oneOnOnes: "person.2.wave.2.fill"
         }
     }
 
