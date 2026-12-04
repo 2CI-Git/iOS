@@ -417,11 +417,17 @@ struct EventDetailView: View {
                         isAddingToCalendar = true
                     } label: {
                         Label("Add to Calendar", systemImage: "calendar.badge.plus")
-                            .frame(maxWidth: .infinity)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(AppTheme.hairline, lineWidth: 1)
+                            )
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered)
-                    .tint(AppTheme.strong)
-                    .controlSize(.large)
+                    .buttonStyle(.plain)
                 }
 
                 if event.rsvpEnabled && !going.isEmpty {

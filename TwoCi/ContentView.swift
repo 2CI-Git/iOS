@@ -19,6 +19,12 @@ struct ContentView: View {
     #endif
 
     init(auth: AuthManager) {
+        #if DEBUG
+        // CI simulators run on UTC; show times the way a member in the US sees them.
+        if ScreenshotMode.isActive, let eastern = TimeZone(identifier: "America/New_York") {
+            NSTimeZone.default = eastern
+        }
+        #endif
         _store = StateObject(wrappedValue: AppStore(auth: auth))
         #if DEBUG
         if ScreenshotMode.isActive { _tab = State(initialValue: ScreenshotMode.initialTab) }
