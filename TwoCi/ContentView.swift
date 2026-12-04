@@ -12,7 +12,7 @@ struct ContentView: View {
 
     /// The four tabs. The title doubles as the screen name sent with feedback.
     enum Tab: String {
-        case feed = "Feed", directory = "Directory", events = "Events", cohort = "Cohort", you = "You"
+        case feed = "Feed", events = "Events", directory = "Directory", cohort = "Cohort", you = "You"
     }
 
     #if DEBUG
@@ -83,13 +83,13 @@ struct ContentView: View {
                 .tabItem { Label(Tab.feed.rawValue, systemImage: "house.fill") }
                 .tag(Tab.feed)
 
-            DirectoryView()
-                .tabItem { Label(Tab.directory.rawValue, systemImage: "person.2.fill") }
-                .tag(Tab.directory)
-
             EventsView()
                 .tabItem { Label(Tab.events.rawValue, systemImage: "calendar") }
                 .tag(Tab.events)
+
+            DirectoryView()
+                .tabItem { Label(Tab.directory.rawValue, systemImage: "person.2.fill") }
+                .tag(Tab.directory)
 
             CohortView()
                 .tabItem { Label(Tab.cohort.rawValue, systemImage: "circle.hexagongrid.fill") }
