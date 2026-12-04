@@ -6,7 +6,7 @@ import Foundation
 typealias F = MemberSearch.Field
 
 let people: [(String, MemberSearch.Entry)] = [
-    ("Priya", .init([F(kind: .name, text: "Priya Raman"), F(kind: .title, text: "Vice President, Operations"), F(kind: .company, text: "Northwind"), F(kind: .place, text: "Dallas, TX"), F(kind: .cohort, text: "Cohort 2 · Scottsdale"), F(kind: .challenge, text: "Influence without authority")])),
+    ("Priya", .init([F(kind: .name, text: "Priya Raman"), F(kind: .title, text: "Vice President, Operations"), F(kind: .company, text: "Northwind"), F(kind: .place, text: "Dallas, TX"), F(kind: .cohort, text: "Cohort 2 · 🌵 Scottsdale"), F(kind: .challenge, text: "Influence without authority")])),
     ("Marcus", .init([F(kind: .name, text: "Marcus Bell"), F(kind: .title, text: "SVP Engineering"), F(kind: .company, text: "Halcyon Health"), F(kind: .place, text: "Seattle, WA"), F(kind: .cohort, text: "Cohort 1 · Charlotte"), F(kind: .goal, text: "Move into the C-suite")])),
     ("Elena", .init([F(kind: .name, text: "Elena Torres"), F(kind: .title, text: "Chief Operating Officer"), F(kind: .company, text: "Brightline Logistics"), F(kind: .place, text: "Denver, CO"), F(kind: .headline, text: "Turning around a family business")])),
     ("James", .init([F(kind: .name, text: "James O'Connor"), F(kind: .title, text: "Sr. Director, People & Talent"), F(kind: .company, text: "Acme"), F(kind: .place, text: "Charlotte, NC")])),
@@ -69,6 +69,9 @@ expect("influence", first: "Priya")
 expect("cohort 2", first: "Priya")
 expect("council", first: "David")
 expect("seattle", first: "Marcus")
+// Cohort emoji (set in the portal) never gets in the way
+expect("scottsdale", first: "Priya")
+expect("cohort 2", first: "Priya", excludes: ["Marcus"])
 // Everything must match
 expect("priya engineering", excludes: ["Priya", "Marcus"])
 expect("zanzibar", excludes: people.map(\.0))
