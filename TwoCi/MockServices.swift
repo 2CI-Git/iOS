@@ -124,4 +124,49 @@ struct MockDataStore {
             )
         ]
     }
+
+    /// Upcoming events for demo and screenshots, relative to today.
+    func events(me: Member, roster: [Member]) -> [NetworkEvent] {
+        let cal = Calendar.current
+        func at(_ days: Int, _ hour: Int, _ minute: Int = 0, zone: String = "America/New_York") -> Date {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = TimeZone(identifier: zone)!
+            let day = cal.date(byAdding: .day, value: days, to: .now)!
+            return c.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+        }
+        let others = roster.filter { $0.id != me.id }
+        return [
+            NetworkEvent(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000e1")!, kind: .cohortCall,
+                title: "Cohort 2 monthly call", details: "Bring one thing that's working and one that isn't.",
+                startsAt: at(5, 12), endsAt: at(5, 13), timeZoneID: "America/New_York", allDay: false,
+                place: "", address: "", videoURL: URL(string: "https://zoom.us/j/1"), rsvpEnabled: true, isCancelled: false,
+                rsvps: others.prefix(3).map { .init(memberID: $0.id, response: .going) }
+            ),
+            NetworkEvent(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000e2")!, kind: .dinner,
+                title: "Dallas–Fort Worth dinner",
+                details: "A long table, no agenda. Mark has the back room; partners welcome.",
+                startsAt: at(12, 18, 30, zone: "America/Chicago"), endsAt: at(12, 21, zone: "America/Chicago"),
+                timeZoneID: "America/Chicago", allDay: false, place: "Nick & Sam's", address: "3008 Maple Ave, Dallas, TX",
+                videoURL: nil, rsvpEnabled: true, isCancelled: false,
+                rsvps: [.init(memberID: me.id, response: .going)] + others.suffix(2).map { .init(memberID: $0.id, response: .going) }
+            ),
+            NetworkEvent(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000e3")!, kind: .openCircle,
+                title: "Open Circle: What I'd tell my first-year VP self",
+                details: "Three members, ten minutes each, then open conversation.",
+                startsAt: at(19, 12), endsAt: at(19, 13), timeZoneID: "America/New_York", allDay: false,
+                place: "", address: "", videoURL: URL(string: "https://zoom.us/j/2"), rsvpEnabled: true, isCancelled: false,
+                rsvps: others.prefix(4).map { .init(memberID: $0.id, response: .going) }
+            ),
+            NetworkEvent(
+                id: UUID(uuidString: "00000000-0000-0000-0000-0000000000e4")!, kind: .gathering,
+                title: "The Back Room", details: "Three days in Nashville for the whole network.",
+                startsAt: at(40, 0, zone: "America/Chicago"), endsAt: at(42, 23, 59, zone: "America/Chicago"),
+                timeZoneID: "America/Chicago", allDay: true, place: "Nashville", address: "",
+                videoURL: nil, rsvpEnabled: true, isCancelled: false, rsvps: []
+            ),
+        ]
+    }
 }

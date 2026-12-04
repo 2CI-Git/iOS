@@ -174,6 +174,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
     case replies
     case cohortPosts = "cohort_posts"
     case announcements
+    case events
+    case oneOnOnes = "one_on_ones"
 
     var id: String { rawValue }
 
@@ -183,6 +185,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .replies: "Replies to your posts"
         case .cohortPosts: "Posts in your cohort"
         case .announcements: "Announcements from Mark"
+        case .events: "Events"
+        case .oneOnOnes: "1:1 reminders"
         }
     }
 
@@ -192,6 +196,8 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .replies: "When someone answers something you posted."
         case .cohortPosts: "When someone posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
+        case .events: "A new event for you, or one that moved or was cancelled."
+        case .oneOnOnes: "An occasional nudge when it's been a while since your last 1:1 with Mark."
         }
     }
 }

@@ -50,6 +50,16 @@ final class AppStore: ObservableObject {
     /// A post to open on a given tab, set when a notification is tapped.
     @Published var requestedPost: PostRequest?
 
+    // Events (Events.swift).
+    @Published var events: [NetworkEvent] = []
+    @Published var oneOnOnes: [OneOnOne] = []
+    /// Mark's Calendly page for member 1:1s, from the portal's settings.
+    @Published var bookingURL: URL?
+    /// An event to open, set when a notification is tapped.
+    @Published var requestedEvent: UUID?
+    /// A tab to switch to, set when a notification is tapped.
+    @Published var requestedTab: ContentView.Tab?
+
     struct PostRequest: Equatable {
         let id: UUID
         let tab: ContentView.Tab
@@ -59,8 +69,8 @@ final class AppStore: ObservableObject {
     private var registeredToken: String?
 
     private let auth: AuthManager
-    private var client: SupabaseClient { SupabaseClient(auth: auth) }
-    private var isDemo: Bool { loadState == .demo }
+    var client: SupabaseClient { SupabaseClient(auth: auth) }
+    var isDemo: Bool { loadState == .demo }
 
     /// Real visits and the other activity counts for the portal's metrics.
     private(set) lazy var activity = VisitTracker { [weak self] kind in
@@ -104,6 +114,7 @@ final class AppStore: ObservableObject {
 
             try await reload(profileID: profileID)
             loadState = .live
+            await loadEvents(profileID: profileID)
         } catch AuthError.sessionExpired {
             // AuthManager has already signed out and explained why.
         } catch {
@@ -119,6 +130,7 @@ final class AppStore: ObservableObject {
         guard !isDemo, let id = currentMember?.id else { return }
         do {
             try await reload(profileID: id)
+            await loadEvents(profileID: id)
         } catch {
             print("[2CI] Refresh failed: \(error)")
         }
@@ -580,12 +592,18 @@ final class AppStore: ObservableObject {
         challengeOptions = demo.challenges
         goalOptions = demo.goals
         permissions = Set(Permission.allCases).subtracting([.feedAnnounce, .feedModerate, .cohortReadAll, .cohortPostAll])
+        events = demo.events(me: me, roster: roster)
+        bookingURL = URL(string: "https://calendly.com/mark-zvgg/2ci-coaching-session")
         #if DEBUG
         if ScreenshotMode.hasNoPosts {
             feedPosts = []
             allCohortPosts = []
         }
         if ScreenshotMode.hasNoCohort { cohort = nil }
+        if ScreenshotMode.is("events-booked") {
+            let start = Calendar.current.date(byAdding: .day, value: 6, to: .now).map { Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: $0)! } ?? .now
+            oneOnOnes = [OneOnOne(id: "demo", startsAt: start, endsAt: start.addingTimeInterval(3_600), joinURL: URL(string: "https://zoom.us/j/1"), rescheduleURL: URL(string: "https://calendly.com/reschedulings/demo"))]
+        }
         #endif
         loadState = .demo
     }

@@ -5,12 +5,13 @@ struct ContentView: View {
     @StateObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab = .feed
+    @State private var bookingPage: WebPage?
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
     @ObservedObject private var push = PushManager.shared
 
     /// The four tabs. The title doubles as the screen name sent with feedback.
     enum Tab: String {
-        case feed = "Feed", directory = "Directory", cohort = "Cohort", you = "You"
+        case feed = "Feed", directory = "Directory", events = "Events", cohort = "Cohort", you = "You"
     }
 
     #if DEBUG
@@ -79,6 +80,10 @@ struct ContentView: View {
                 .tabItem { Label(Tab.directory.rawValue, systemImage: "person.2.fill") }
                 .tag(Tab.directory)
 
+            EventsView()
+                .tabItem { Label(Tab.events.rawValue, systemImage: "calendar") }
+                .tag(Tab.events)
+
             CohortView()
                 .tabItem { Label(Tab.cohort.rawValue, systemImage: "circle.hexagongrid.fill") }
                 .tag(Tab.cohort)
@@ -100,6 +105,26 @@ struct ContentView: View {
         }
         .onChange(of: store.requestedPost) { _, request in
             if let request { tab = request.tab }
+        }
+        .task(id: push.pendingEventID) {
+            guard let id = push.pendingEventID else { return }
+            push.pendingEventID = nil
+            await store.openEventFromNotification(id)
+        }
+        .task(id: push.pendingURL) {
+            // The 1:1 nudge: open Mark's Calendly, filled in.
+            guard let url = push.pendingURL else { return }
+            push.pendingURL = nil
+            tab = .events
+            bookingPage = store.bookingLink(base: url).map { WebPage(url: $0) }
+        }
+        .sheet(item: $bookingPage, onDismiss: {
+            Task { await store.afterBooking() }
+        }) { page in
+            SafariView(url: page.url).ignoresSafeArea()
+        }
+        .onChange(of: store.requestedTab) { _, requested in
+            if let requested { tab = requested; store.requestedTab = nil }
         }
         #if DEBUG
         .overlay(alignment: .top) {
