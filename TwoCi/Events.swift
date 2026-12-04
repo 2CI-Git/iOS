@@ -684,6 +684,7 @@ extension AppStore {
             ])
             events = try await eventRows.compactMap(NetworkEvent.init(row:))
             oneOnOnes = try await oneOnOneRows.map(OneOnOne.init(row:))
+            noteOneOnOnes()
             bookingURL = try await settingRows.first.flatMap { URL(string: $0.value) }
         } catch {
             print("[2CI] Events not loaded: \(error)")
@@ -710,6 +711,7 @@ extension AppStore {
         guard let index = events.firstIndex(where: { $0.id == event.id }) else { return }
         events[index].rsvps.removeAll { $0.memberID == me.id }
         if let response { events[index].rsvps.append(.init(memberID: me.id, response: response)) }
+        if response == .going { offerReferral(.going) }
     }
 
     /// Mark's Calendly page with the member's name and email filled in.

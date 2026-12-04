@@ -6,6 +6,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab = .feed
     @State private var bookingPage: WebPage?
+    @State private var isReferring = false
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
     @ObservedObject private var push = PushManager.shared
 
@@ -132,11 +133,34 @@ struct ContentView: View {
         .onChange(of: store.requestedTab) { _, requested in
             if let requested { tab = requested; store.requestedTab = nil }
         }
+        .overlay(alignment: .bottom) {
+            if let moment = store.referralMoment {
+                ReferralMomentCard(moment: moment) {
+                    store.referralMoment = nil
+                    isReferring = true
+                } onClose: {
+                    store.referralMoment = nil
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 58)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.referralMoment)
+        .onChange(of: tab) { _, _ in store.referralMoment = nil }
+        .sheet(isPresented: $isReferring) {
+            ReferSheet()
+        }
         #if DEBUG
         .overlay(alignment: .top) {
             if store.loadState == .demo && !ScreenshotMode.isActive {
                 DemoBanner()
             }
+        }
+        .task {
+            guard ScreenshotMode.is("refer-moment") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            store.referralMoment = .going
         }
         .task {
             guard let sheet = ScreenshotMode.sheet else { return }
@@ -171,6 +195,8 @@ extension ContentView {
             ComposePostView(destination: .feed)
         case .feedback:
             FeedbackView(screen: "Feed", source: .menu)
+        case .refer:
+            ReferSheet()
         }
     }
 }

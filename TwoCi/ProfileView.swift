@@ -7,12 +7,13 @@ struct ProfileView: View {
     @EnvironmentObject private var store: AppStore
     @State private var isEditing = false
     @State private var isShowingSettings = false
+    @State private var isReferring = false
 
     var body: some View {
         NavigationStack {
             Group {
                 if let member = store.currentMember {
-                    MemberDetailView(member: member)
+                    MemberDetailView(member: member, onRefer: { isReferring = true })
                 } else {
                     ProgressView()
                 }
@@ -37,6 +38,9 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView()
+            }
+            .sheet(isPresented: $isReferring) {
+                ReferSheet()
             }
         }
         .background(AppTheme.navy.ignoresSafeArea())

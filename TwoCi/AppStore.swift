@@ -53,6 +53,10 @@ final class AppStore: ObservableObject {
     // Events (Events.swift).
     @Published var events: [NetworkEvent] = []
     @Published var oneOnOnes: [OneOnOne] = []
+    /// The member's go.the2ci.com name, once they've opened Refer a friend.
+    @Published var referralSlug: String?
+    /// A good moment to suggest a referral (see Referrals.swift).
+    @Published var referralMoment: ReferralMoment?
     /// Mark's Calendly page for member 1:1s, from the portal's settings.
     @Published var bookingURL: URL?
     /// An event to open, set when a notification is tapped.
@@ -241,6 +245,7 @@ final class AppStore: ObservableObject {
         } else {
             allCohortPosts.insert(post, at: 0)
         }
+        offerReferral(.posted)
     }
 
     func editPost(_ post: FeedPost, title: String, body: String) async throws {

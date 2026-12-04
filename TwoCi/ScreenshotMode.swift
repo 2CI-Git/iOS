@@ -24,9 +24,9 @@ enum ScreenshotMode {
     static var initialTab: ContentView.Tab {
         switch screen ?? "" {
         case "directory", "directory-empty", "directory-search", "directory-filtered", "member": .directory
-        case "events", "event", "events-booked": .events
+        case "events", "event", "events-booked", "refer-moment": .events
         case "cohort", "cohort-empty", "cohort-none": .cohort
-        case "you", "settings", "edit": .you
+        case "you", "settings", "edit", "refer": .you
         default: .feed
         }
     }
@@ -34,7 +34,7 @@ enum ScreenshotMode {
     /// A sheet opened over the tab, for screens that are normally pushed or
     /// presented.
     enum Sheet: String, Identifiable {
-        case post, member, settings, edit, compose, feedback
+        case post, member, settings, edit, compose, feedback, refer
         var id: String { rawValue }
     }
 

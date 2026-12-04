@@ -291,6 +291,8 @@ struct MemberCard: View {
 struct MemberDetailView: View {
     @EnvironmentObject private var store: AppStore
     let member: Member
+    /// Shows "Refer a friend" under the header (the You tab only).
+    var onRefer: (() -> Void)? = nil
 
     /// The freshest copy, so edits to your own profile show immediately.
     private var current: Member {
@@ -332,6 +334,10 @@ struct MemberDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
+
+                if let onRefer {
+                    ReferCard(action: onRefer)
+                }
 
                 VStack(alignment: .leading, spacing: 8) {
                     if !member.place.isEmpty {
