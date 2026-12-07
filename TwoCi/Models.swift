@@ -189,36 +189,79 @@ struct FeedPost: Identifiable, Hashable {
     var timestamp: String { RelativeTime.label(for: createdAt) }
 }
 
-/// The push types in v1. No database row means on.
+/// The push types. No database row means on. Listed in the order Settings
+/// shows them, grouped by `group`.
 enum PushTopic: String, CaseIterable, Identifiable {
     case newPosts = "new_posts"
     case replies
     case cohortPosts = "cohort_posts"
     case announcements
     case events
+    case eventReminders = "event_reminders"
+    case polls
+    case newMembers = "new_members"
     case oneOnOnes = "one_on_ones"
 
     var id: String { rawValue }
 
+    enum Group: String, CaseIterable, Identifiable {
+        case conversation = "Conversation"
+        case fromMark = "From Mark"
+        case events = "Events"
+        case network = "Network"
+
+        var id: String { rawValue }
+    }
+
+    var group: Group {
+        switch self {
+        case .newPosts, .replies, .cohortPosts: .conversation
+        case .announcements: .fromMark
+        case .events, .eventReminders, .polls: .events
+        case .newMembers, .oneOnOnes: .network
+        }
+    }
+
     var title: String {
         switch self {
         case .newPosts: "New posts"
-        case .replies: "Replies to your posts"
-        case .cohortPosts: "Posts in your cohort"
-        case .announcements: "Announcements from Mark"
+        case .replies: "Replies"
+        case .cohortPosts: "Cohort posts"
+        case .announcements: "Announcements"
         case .events: "Events"
+        case .eventReminders: "Event reminders"
+        case .polls: "Polls"
+        case .newMembers: "New members"
         case .oneOnOnes: "1:1 reminders"
         }
     }
 
     var detail: String {
         switch self {
-        case .newPosts: "When anyone posts in the main feed."
-        case .replies: "When someone answers something you posted."
-        case .cohortPosts: "When someone posts in your cohort's private space."
+        case .newPosts: "Posts in the main feed."
+        case .replies: "Replies to your posts and to conversations you've joined."
+        case .cohortPosts: "Posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
-        case .events: "A new event for you, or one that moved or was cancelled."
+        case .events: "New events for you, and changes to them."
+        case .eventReminders: "Are you coming, the day before, and an hour before."
+        case .polls: "Find a time polls you're asked to answer."
+        case .newMembers: "When someone new joins 2CI."
         case .oneOnOnes: "An occasional nudge when it's been a while since your last 1:1 with Mark."
+        }
+    }
+}
+
+/// Main-feed posts: as they happen, or one summary a day.
+enum PostDelivery: String, CaseIterable, Identifiable {
+    case live
+    case summary
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .live: "As they happen"
+        case .summary: "Daily summary"
         }
     }
 }

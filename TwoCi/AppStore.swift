@@ -72,6 +72,14 @@ final class AppStore: ObservableObject {
     @Published var requestedTab: ContentView.Tab?
     /// Extra emails (ExtraEmails.swift).
     @Published var extraEmails: [ExtraEmail] = []
+    /// Main-feed posts as they happen, or one summary a day (Push.swift).
+    @Published var postDelivery: PostDelivery = .live
+    /// When the daily summary arrives, in minutes after midnight, phone time.
+    @Published var summaryMinutes = 8 * 60
+    /// Conversations the member muted (Push.swift).
+    @Published var mutedPosts: Set<UUID> = []
+    /// A member's profile to open, set when a notification is tapped.
+    @Published var requestedMember: UUID?
 
     struct PostRequest: Equatable {
         let id: UUID
@@ -129,6 +137,7 @@ final class AppStore: ObservableObject {
             loadState = .live
             await loadEvents(profileID: profileID)
             await loadExtraEmails()
+            await loadPushSettings()
         } catch AuthError.sessionExpired {
             // AuthManager has already signed out and explained why.
         } catch {
@@ -146,6 +155,7 @@ final class AppStore: ObservableObject {
             try await reload(profileID: id)
             await loadEvents(profileID: id)
             await loadExtraEmails()
+            await loadPushSettings()
         } catch {
             print("[2CI] Refresh failed: \(error)")
         }

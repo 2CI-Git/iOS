@@ -102,7 +102,8 @@ struct OnboardingView: View {
             }
         case .notifications:
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(PushTopic.allCases) { topic in
+                // The main ones; Settings has every switch.
+                ForEach([PushTopic.newPosts, .replies, .cohortPosts, .announcements, .events, .oneOnOnes]) { topic in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: icon(for: topic))
                             .font(.headline)
@@ -180,6 +181,9 @@ struct OnboardingView: View {
         case .cohortPosts: "lock.fill"
         case .announcements: "megaphone.fill"
         case .events: "calendar"
+        case .eventReminders: "bell.fill"
+        case .polls: "checklist"
+        case .newMembers: "person.crop.circle.badge.plus"
         case .oneOnOnes: "person.2.wave.2.fill"
         }
     }
