@@ -92,28 +92,42 @@ struct FeedDetailView: View {
         .navigationTitle(post.cohortID == nil ? "Post" : "Cohort post")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if store.canEdit(post) || store.canDelete(post) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        if store.canEdit(post) {
-                            Button {
-                                isEditingPost = true
-                            } label: {
-                                Label("Edit post", systemImage: "pencil")
-                            }
-                        }
-                        if store.canDelete(post) {
-                            Button(role: .destructive) {
-                                isConfirmingDelete = true
-                            } label: {
-                                Label("Delete post", systemImage: "trash")
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    let muted = store.isMuted(post.id)
+                    Button {
+                        Task {
+                            do {
+                                try await store.setMuted(!muted, postID: post.id)
+                            } catch {
+                                errorMessage = error.localizedDescription
                             }
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        if muted {
+                            Label("Unmute this conversation", systemImage: "bell")
+                        } else {
+                            Label("Mute this conversation", systemImage: "bell.slash")
+                        }
                     }
-                    .accessibilityLabel("Post options")
+                    if store.canEdit(post) {
+                        Button {
+                            isEditingPost = true
+                        } label: {
+                            Label("Edit post", systemImage: "pencil")
+                        }
+                    }
+                    if store.canDelete(post) {
+                        Button(role: .destructive) {
+                            isConfirmingDelete = true
+                        } label: {
+                            Label("Delete post", systemImage: "trash")
+                        }
+                    }
+                } label: {
+                    Image(systemName: store.isMuted(post.id) ? "bell.slash.circle" : "ellipsis.circle")
                 }
+                .accessibilityLabel("Post options")
             }
         }
         .sheet(isPresented: $isEditingPost) {

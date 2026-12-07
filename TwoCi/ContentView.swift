@@ -7,6 +7,8 @@ struct ContentView: View {
     @State private var tab: Tab = .feed
     @State private var bookingPage: WebPage?
     @State private var isReferring = false
+    /// A member opened from a "joined 2CI" notification.
+    @State private var notifiedMember: Member?
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
     @ObservedObject private var push = PushManager.shared
 
@@ -122,6 +124,22 @@ struct ContentView: View {
             guard let id = push.pendingPollID else { return }
             push.pendingPollID = nil
             await store.openPollFromNotification(id)
+        }
+        .task(id: push.pendingMemberID) {
+            guard let id = push.pendingMemberID else { return }
+            push.pendingMemberID = nil
+            if store.members.first(where: { $0.id == id }) == nil { await store.refresh() }
+            if let member = store.members.first(where: { $0.id == id }) {
+                notifiedMember = member
+            } else {
+                tab = .directory
+            }
+        }
+        .sheet(item: $notifiedMember) { member in
+            NavigationStack { MemberDetailView(member: member) }
+        }
+        .onChange(of: push.rsvpsChanged) { _, _ in
+            Task { await store.reloadEvents() }
         }
         .task(id: push.pendingURL) {
             // The 1:1 nudge: open Mark's Calendly, filled in.

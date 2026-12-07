@@ -295,36 +295,30 @@ struct SettingsView: View {
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
-                Section {
-                    ForEach(store.preferences) { preference in
-                        Toggle(isOn: Binding(
-                            get: { preference.isEnabled },
-                            set: { enabled in
-                                Task {
-                                    do {
-                                        try await store.setPreference(preference.topic, enabled: enabled)
-                                    } catch {
-                                        errorMessage = error.localizedDescription
-                                    }
-                                }
-                            }
-                        )) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(preference.topic.title)
-                                    .font(.subheadline.weight(.semibold))
-                                Text(preference.topic.detail)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.muted)
+                ForEach(PushTopic.Group.allCases) { group in
+                    Section {
+                        ForEach(store.preferences.filter { $0.topic.group == group }) { preference in
+                            preferenceToggle(preference)
+                            if preference.topic == .newPosts && preference.isEnabled {
+                                postDeliveryRows
                             }
                         }
-                        .tint(AppTheme.accent)
+                    } header: {
+                        if group == PushTopic.Group.allCases.first {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Push notifications")
+                                Text(group.rawValue)
+                            }
+                        } else {
+                            Text(group.rawValue)
+                        }
+                    } footer: {
+                        if group == PushTopic.Group.allCases.last {
+                            systemNotificationNote
+                        }
                     }
-                } header: {
-                    Text("Push notifications")
-                } footer: {
-                    systemNotificationNote
+                    .listRowBackground(AppTheme.cardBackground)
                 }
-                .listRowBackground(AppTheme.cardBackground)
 
                 Section {
                     Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
@@ -394,6 +388,68 @@ struct SettingsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Your profile, posts, and replies will be removed within 7 days, and we'll email you when it's done. You can keep using the app until then.")
+            }
+        }
+    }
+
+    private func preferenceToggle(_ preference: NotificationPreference) -> some View {
+        Toggle(isOn: Binding(
+            get: { preference.isEnabled },
+            set: { enabled in
+                Task {
+                    do {
+                        try await store.setPreference(preference.topic, enabled: enabled)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(preference.topic.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(preference.topic.detail)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.muted)
+            }
+        }
+        .tint(AppTheme.accent)
+    }
+
+    /// Every post as it happens, or one quiet summary a day at a set time.
+    @ViewBuilder
+    private var postDeliveryRows: some View {
+        Picker("New posts", selection: Binding(
+            get: { store.postDelivery },
+            set: { delivery in savePostDelivery(delivery, minutes: store.summaryMinutes) }
+        )) {
+            ForEach(PostDelivery.allCases) { option in
+                Text(option.title).tag(option)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.vertical, 4)
+        if store.postDelivery == .summary {
+            DatePicker("Summary arrives at", selection: Binding(
+                get: {
+                    Calendar.current.date(bySettingHour: store.summaryMinutes / 60, minute: store.summaryMinutes % 60, second: 0, of: .now) ?? .now
+                },
+                set: { date in
+                    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                    savePostDelivery(.summary, minutes: (parts.hour ?? 8) * 60 + (parts.minute ?? 0))
+                }
+            ), displayedComponents: .hourAndMinute)
+            .font(.subheadline)
+            .tint(AppTheme.accent)
+        }
+    }
+
+    private func savePostDelivery(_ delivery: PostDelivery, minutes: Int) {
+        Task {
+            do {
+                try await store.setPostDelivery(delivery, minutes: minutes)
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }

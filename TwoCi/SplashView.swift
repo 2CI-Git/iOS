@@ -45,6 +45,10 @@ struct SplashGateView: View {
         .onOpenURL { url in
             authManager.handleAuthCallback(url)
         }
+        .onAppear {
+            // Buttons on notifications use this session while the app is up.
+            PushManager.shared.auth = authManager
+        }
         .task {
             try? await Task.sleep(for: .seconds(1.2))
 
