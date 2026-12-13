@@ -18,6 +18,11 @@ enum AuthState: Equatable {
 /// screen every hour.
 @MainActor
 final class AuthManager: ObservableObject {
+    /// The app's one session. Notification buttons use it too, so two copies
+    /// never refresh the same token (Supabase rotates refresh tokens, and the
+    /// loser of that race would be signed out).
+    static let shared = AuthManager()
+
     @Published private(set) var state: AuthState = .checking
     @Published var statusMessage: String?
     @Published var errorMessage: String?

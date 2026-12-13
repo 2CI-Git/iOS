@@ -18,7 +18,7 @@ struct SplashView: View {
 
 struct SplashGateView: View {
     @State private var isShowingSplash = true
-    @StateObject private var authManager = AuthManager()
+    @StateObject private var authManager = AuthManager.shared
 
     var body: some View {
         ZStack {
@@ -44,10 +44,6 @@ struct SplashGateView: View {
         }
         .onOpenURL { url in
             authManager.handleAuthCallback(url)
-        }
-        .onAppear {
-            // Buttons on notifications use this session while the app is up.
-            PushManager.shared.auth = authManager
         }
         .task {
             try? await Task.sleep(for: .seconds(1.2))

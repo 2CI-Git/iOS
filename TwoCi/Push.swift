@@ -29,10 +29,6 @@ final class PushManager: NSObject, ObservableObject {
     /// Events tab reloads.
     @Published var rsvpsChanged = 0
 
-    /// The signed-in session, when the app's screens are up. Buttons pressed
-    /// on a notification while 2CI isn't running restore it from the Keychain.
-    weak var auth: AuthManager?
-
     // Notification buttons (categories the server names in each push).
     nonisolated static let rsvpCategory = "event_rsvp"
     nonisolated static let joinCategory = "event_join"
@@ -104,7 +100,7 @@ final class PushManager: NSObject, ObservableObject {
     }
 
     /// A client for work done straight from a notification.
-    private var client: SupabaseClient { SupabaseClient(auth: auth ?? AuthManager()) }
+    private var client: SupabaseClient { SupabaseClient(auth: AuthManager.shared) }
 
     /// Going or Can't make it, pressed on an event notification.
     fileprivate func respond(eventID: UUID, going: Bool) async {
