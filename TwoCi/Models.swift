@@ -243,7 +243,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .cohortPosts: "Posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
         case .events: "New events for you, and changes to them."
-        case .eventReminders: "Are you coming, the day before, and an hour before."
+        case .eventReminders: "A nudge to RSVP, then a reminder the day before and an hour before."
         case .polls: "Find a time polls you're asked to answer."
         case .newMembers: "When someone new joins 2CI."
         case .oneOnOnes: "An occasional nudge when it's been a while since your last 1:1 with Mark."

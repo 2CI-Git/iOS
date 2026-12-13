@@ -46,7 +46,7 @@ struct FeedDetailView: View {
                             .foregroundStyle(AppTheme.ink)
 
                         Text(PostLinks.attributed(post.body))
-                            .font(.reading(.callout))
+                            .font(.reading(.body))
                             .lineSpacing(3)
                             .foregroundStyle(AppTheme.ink.opacity(0.84))
                             .tint(AppTheme.accent)
@@ -74,9 +74,11 @@ struct FeedDetailView: View {
                         ForEach(post.replies) { reply in
                             ReplyRow(reply: reply)
                                 .contextMenu { replyMenu(reply, in: post) }
+                                .transition(.opacity.combined(with: .move(edge: .bottom)))
                         }
                     }
                 }
+                .animation(.snappy(duration: 0.3), value: post.replies.map(\.id))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
 
@@ -269,6 +271,7 @@ private struct ReplyRow: View {
 
                 Text(PostLinks.attributed(reply.body))
                     .font(.reading(.subheadline))
+                    .lineSpacing(2)
                     .foregroundStyle(AppTheme.ink.opacity(0.84))
                     .tint(AppTheme.accent)
                     .fixedSize(horizontal: false, vertical: true)

@@ -81,7 +81,9 @@ struct DirectoryView: View {
                                 ? "Try a different word, or a shorter one."
                                 : searchText.trimmed.isEmpty
                                     ? "Try loosening a filter."
-                                    : "Try a different word, or clear the filters."
+                                    : "Try a different word, or clear the filters.",
+                            actionTitle: picks.isEmpty ? nil : "Clear filters",
+                            action: { picks = [:] }
                         )
                     }
 
@@ -89,7 +91,7 @@ struct DirectoryView: View {
                         NavigationLink(value: result.member) {
                             MemberCard(member: result.member, matchNote: result.note)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle(scale: 0.98))
                     }
                 }
                 .padding(20)

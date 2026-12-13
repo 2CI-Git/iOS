@@ -111,28 +111,70 @@ extension View {
     }
 }
 
-/// A quiet placeholder for an empty list, with one line of direction.
+/// A quiet placeholder for an empty list, with one line of direction and, where
+/// there's an obvious next step, one button. It settles in gently rather than
+/// popping, so an empty screen feels intentional, not broken.
 struct EmptyStateView: View {
     let systemImage: String
     let title: String
     let message: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    @State private var isShown = false
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(AppTheme.strong.opacity(0.5))
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(AppTheme.accent)
+                .frame(width: 64, height: 64)
+                .background(Circle().fill(AppTheme.accent.opacity(0.10)))
+                .overlay(Circle().stroke(AppTheme.accent.opacity(0.14), lineWidth: 1))
+                .padding(.bottom, 4)
             Text(title)
-                .font(.display(.headline, .semibold))
+                .font(.display(.headline, .bold))
                 .foregroundStyle(AppTheme.ink)
+                .multilineTextAlignment(.center)
             Text(message)
                 .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 300)
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.display(.subheadline, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(AppTheme.brandFill))
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.top, 6)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 36)
+        .padding(.vertical, 40)
         .padding(.horizontal, 24)
+        .opacity(isShown ? 1 : 0)
+        .offset(y: isShown ? 0 : 8)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35).delay(0.05)) { isShown = true }
+        }
+    }
+}
+
+/// Press feedback for tappable cards and pills: a slight sink and dim that
+/// springs back, so a tap feels physical without anything moving around.
+struct PressableStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }

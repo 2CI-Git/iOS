@@ -181,7 +181,7 @@ struct EventsView: View {
                         NavigationLink(value: PollRoute(id: poll.id)) {
                             TimePollCard(poll: poll)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle(scale: 0.98))
                     }
 
                     OneOnOneCard()
@@ -207,7 +207,7 @@ struct EventsView: View {
                                 NavigationLink(value: event.id) {
                                     EventCard(event: event)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableStyle(scale: 0.98))
                             }
                         }
                     }
@@ -409,6 +409,7 @@ struct EventDetailView: View {
                 if !event.details.isEmpty {
                     Text(event.details)
                         .font(.reading(.body))
+                        .lineSpacing(3)
                         .foregroundStyle(AppTheme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }

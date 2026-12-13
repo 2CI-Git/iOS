@@ -22,7 +22,7 @@ struct CohortView: View {
                             NavigationLink(value: PollRoute(id: poll.id)) {
                                 TimePollCard(poll: poll)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressableStyle(scale: 0.98))
                         }
                         privateSpace(cohort)
                         rosterSection
@@ -158,7 +158,9 @@ struct CohortView: View {
                     title: "Quiet so far",
                     message: isVisiting
                         ? "Nothing posted in Cohort \(cohort.number)'s space yet."
-                        : "Follow up on something from \(cohort.city), or check in on someone you met there."
+                        : "Follow up on something from \(cohort.city), or check in on someone you met there.",
+                    actionTitle: store.can(.cohortPost) ? "Start the conversation" : nil,
+                    action: { isShowingComposer = true }
                 )
             } else {
                 PostList(posts: store.cohortPosts)
@@ -179,7 +181,7 @@ struct CohortView: View {
                 NavigationLink(value: member) {
                     MemberCard(member: member, showsChallenges: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle(scale: 0.98))
             }
         }
     }
