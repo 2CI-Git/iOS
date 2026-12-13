@@ -50,7 +50,8 @@ jobs:
       - name: Capture screens
         run: |
           mkdir -p shots
-          for screen in feed post directory member events poll cohort you signin; do
+          export SIMCTL_CHILD_TZ=America/New_York
+          for screen in directory events poll cohort you feed; do
             xcrun simctl terminate "$UDID" com.twoci.ios 2>/dev/null || true
             xcrun simctl launch "$UDID" com.twoci.ios -Screenshot "$screen" >/dev/null
             sleep 7
