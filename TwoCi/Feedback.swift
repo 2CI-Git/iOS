@@ -243,7 +243,7 @@ struct ShakeToReport: ViewModifier {
             } message: {
                 Text("Shaking your phone opens a note to Mark about the \(screen) screen.")
             }
-            .sheet(isPresented: $isComposing) {
+            .brandSheet(isPresented: $isComposing) {
                 FeedbackView(screen: screen, source: .shake)
             }
     }

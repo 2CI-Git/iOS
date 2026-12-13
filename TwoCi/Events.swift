@@ -496,7 +496,7 @@ struct EventDetailView: View {
         .background(AppTheme.pageBackground)
         .navigationBarTitleDisplayMode(.inline)
         .saveErrorAlert($errorMessage)
-        .sheet(isPresented: $isAddingToCalendar) {
+        .brandSheet(isPresented: $isAddingToCalendar) {
             CalendarSheet(event: event)
                 .ignoresSafeArea()
         }
@@ -677,7 +677,7 @@ struct OneOnOneCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardStyle()
-            .sheet(item: $booking, onDismiss: {
+            .brandSheet(item: $booking, onDismiss: {
                 Task { await store.afterBooking() }
             }) { page in
                 SafariView(url: page.url).ignoresSafeArea()

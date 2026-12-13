@@ -246,7 +246,7 @@ struct ReferSheet: View {
         .task {
             do { try await store.loadReferralSlug() } catch { errorMessage = error.localizedDescription }
         }
-        .sheet(isPresented: $isComposingText) {
+        .brandSheet(isPresented: $isComposingText) {
             if let link = store.referralURL {
                 MessageComposer(body: ReferralDraft.text(link: link)) { sent in
                     isComposingText = false
@@ -255,7 +255,7 @@ struct ReferSheet: View {
                 .ignoresSafeArea()
             }
         }
-        .sheet(isPresented: $isComposingEmail) {
+        .brandSheet(isPresented: $isComposingEmail) {
             if let link = store.referralURL {
                 MailComposer(subject: ReferralDraft.emailSubject, body: ReferralDraft.email(link: link, from: store.currentMember?.name ?? "")) { sent in
                     isComposingEmail = false
@@ -264,7 +264,7 @@ struct ReferSheet: View {
                 .ignoresSafeArea()
             }
         }
-        .sheet(isPresented: $isSharing) {
+        .brandSheet(isPresented: $isSharing) {
             if let link = store.referralURL {
                 ActivityView(items: [ReferralDraft.text(link: link)]) { completed in
                     isSharing = false

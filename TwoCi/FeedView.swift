@@ -51,7 +51,7 @@ struct FeedView: View {
             .navigationDestination(for: UUID.self) { postID in
                 FeedDetailView(postID: postID)
             }
-            .sheet(isPresented: $isShowingComposer) {
+            .brandSheet(isPresented: $isShowingComposer) {
                 ComposePostView(destination: .feed)
             }
             .opensRequestedPost(on: .feed) { path = [$0] }
@@ -129,7 +129,7 @@ struct PostList: View {
         }
         }
         .animation(.snappy(duration: 0.3), value: posts.map(\.id))
-        .sheet(item: $editingPost) { post in
+        .brandSheet(item: $editingPost) { post in
             ComposePostView(editing: post)
         }
         .confirmationDialog(

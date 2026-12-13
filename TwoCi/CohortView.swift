@@ -48,7 +48,7 @@ struct CohortView: View {
             .navigationDestination(for: Member.self) { member in
                 MemberDetailView(member: member)
             }
-            .sheet(isPresented: $isShowingComposer) {
+            .brandSheet(isPresented: $isShowingComposer) {
                 if let cohort = store.cohort {
                     ComposePostView(destination: .cohort(cohort.id))
                 }

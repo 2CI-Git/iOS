@@ -132,7 +132,7 @@ struct FeedDetailView: View {
                 .accessibilityLabel("Post options")
             }
         }
-        .sheet(isPresented: $isEditingPost) {
+        .brandSheet(isPresented: $isEditingPost) {
             ComposePostView(editing: post)
         }
         .confirmationDialog("Delete this post?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {

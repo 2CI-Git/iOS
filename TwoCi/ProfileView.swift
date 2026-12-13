@@ -33,13 +33,13 @@ struct ProfileView: View {
                     .accessibilityLabel("Settings")
                 }
             }
-            .sheet(isPresented: $isEditing) {
+            .brandSheet(isPresented: $isEditing) {
                 ProfileEditView()
             }
-            .sheet(isPresented: $isShowingSettings) {
+            .brandSheet(isPresented: $isShowingSettings) {
                 SettingsView()
             }
-            .sheet(isPresented: $isReferring) {
+            .brandSheet(isPresented: $isReferring) {
                 ReferSheet()
             }
         }
@@ -277,6 +277,7 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Or shake your phone on any tab.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -290,8 +291,10 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text("Appearance")
+                        .formHeaderStyle()
                 } footer: {
                     Text("Match phone switches between light and dark with your iPhone.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -307,10 +310,16 @@ struct SettingsView: View {
                         if group == PushTopic.Group.allCases.first {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Push notifications")
+                                    .font(.display(.subheadline, .bold))
+                                    .foregroundStyle(AppTheme.ink)
+                                    .textCase(nil)
+                                    .padding(.bottom, 6)
                                 Text(group.rawValue)
+                                    .formHeaderStyle()
                             }
                         } else {
                             Text(group.rawValue)
+                                .formHeaderStyle()
                         }
                     } footer: {
                         if group == PushTopic.Group.allCases.last {
@@ -328,6 +337,7 @@ struct SettingsView: View {
                         .padding(.vertical, 2)
                 } header: {
                     Text("Privacy")
+                        .formHeaderStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -357,6 +367,7 @@ struct SettingsView: View {
                     Text(deletionRequested
                          ? "We'll remove your profile, posts, and replies within 7 days and email you when it's done."
                          : "Removes your profile, posts, and replies from 2CI.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
             }
@@ -371,7 +382,7 @@ struct SettingsView: View {
             }
             .saveErrorAlert($errorMessage)
             .task(id: scenePhase) { await loadNotificationStatus() }
-            .sheet(isPresented: $isSendingFeedback) {
+            .brandSheet(isPresented: $isSendingFeedback) {
                 FeedbackView(screen: "Settings", source: .menu)
             }
             .confirmationDialog("Delete your 2CI account?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
@@ -461,6 +472,7 @@ struct SettingsView: View {
         case .denied:
             VStack(alignment: .leading, spacing: 6) {
                 Text("Notifications are off for 2CI in your iPhone's settings, so none of these will arrive.")
+                    .formFooterStyle()
                 Button("Open iPhone Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         UIApplication.shared.open(url)
@@ -472,6 +484,7 @@ struct SettingsView: View {
         case .notDetermined:
             VStack(alignment: .leading, spacing: 6) {
                 Text("2CI hasn't asked to send notifications yet.")
+                    .formFooterStyle()
                 Button("Turn on notifications") {
                     Task {
                         await PushManager.shared.requestAuthorization()

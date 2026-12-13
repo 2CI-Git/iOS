@@ -224,7 +224,7 @@ struct ProfileFieldsForm: View {
                     .autocorrectionDisabled()
             }
         }
-        .sheet(isPresented: $isPickingCity) {
+        .brandSheet(isPresented: $isPickingCity) {
             CityPickerView { place in
                 draft.city = place.city
                 draft.state = place.state

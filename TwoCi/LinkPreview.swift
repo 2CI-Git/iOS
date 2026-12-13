@@ -202,7 +202,7 @@ struct OpensLinksInApp: ViewModifier {
                 page = WebPage(url: url)
                 return .handled
             })
-            .sheet(item: $page) { page in
+            .brandSheet(item: $page) { page in
                 SafariView(url: page.url)
                     .ignoresSafeArea()
             }

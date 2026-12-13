@@ -63,6 +63,7 @@ struct ComposePostView: View {
                         }
                     } footer: {
                         Text(kindHint)
+                            .formFooterStyle()
                     }
                     .listRowBackground(AppTheme.cardBackground)
                 }

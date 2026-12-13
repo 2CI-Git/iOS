@@ -70,10 +70,6 @@ enum BrandFont {
         tabs.setTitleTextAttributes([.font: tabLabel], for: .normal)
         tabs.setTitleTextAttributes([.font: tabLabel], for: .selected)
 
-        // Sheets are separate UIKit hosts and don't inherit SwiftUI's tint, so
-        // their bar buttons fell back to system blue.
-        UIWindow.appearance().tintColor = UIColor(AppTheme.strong)
-
         let segment = uiFont(.semibold, size: 13, relativeTo: .footnote)
         UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: .normal)
     }
@@ -101,5 +97,36 @@ extension Font {
     /// Source Serif 4 at a text style's size. Use for anything read as prose.
     static func reading(_ style: Font.TextStyle, _ face: BrandFont.Text = .regular) -> Font {
         .custom(face.rawValue, size: BrandFont.size(for: style, display: false), relativeTo: style)
+    }
+}
+
+extension View {
+    /// Section headers in settings-style lists: small Montserrat capitals.
+    func formHeaderStyle() -> some View {
+        font(.display(.caption, .bold))
+            .tracking(0.8)
+            .foregroundStyle(AppTheme.muted)
+    }
+
+    /// Section footers: quiet Source Serif, the size of a footnote.
+    func formFooterStyle() -> some View {
+        font(.reading(.footnote))
+            .foregroundStyle(AppTheme.muted)
+    }
+
+    /// A sheet whose content gets the app's tint. Sheets are hosted apart from
+    /// the tab view, so without this their bar buttons fall back to system blue.
+    func brandSheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
+                                   @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
+            content().tint(AppTheme.strong)
+        }
+    }
+
+    func brandSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
+                                                       @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+        sheet(item: item, onDismiss: onDismiss) { item in
+            content(item).tint(AppTheme.strong)
+        }
     }
 }

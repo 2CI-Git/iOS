@@ -135,7 +135,7 @@ struct ContentView: View {
                 tab = .directory
             }
         }
-        .sheet(item: $notifiedMember) { member in
+        .brandSheet(item: $notifiedMember) { member in
             NavigationStack { MemberDetailView(member: member) }
         }
         .onChange(of: push.rsvpsChanged) { _, _ in
@@ -148,7 +148,7 @@ struct ContentView: View {
             tab = .events
             bookingPage = store.bookingLink(base: url).map { WebPage(url: $0) }
         }
-        .sheet(item: $bookingPage, onDismiss: {
+        .brandSheet(item: $bookingPage, onDismiss: {
             Task { await store.afterBooking() }
         }) { page in
             SafariView(url: page.url).ignoresSafeArea()
@@ -171,7 +171,7 @@ struct ContentView: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.referralMoment)
         .onChange(of: tab) { _, _ in store.referralMoment = nil }
-        .sheet(isPresented: $isReferring) {
+        .brandSheet(isPresented: $isReferring) {
             ReferSheet()
         }
         #if DEBUG
@@ -190,7 +190,7 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(1))
             screenshotSheet = sheet
         }
-        .sheet(item: $screenshotSheet) { sheet in
+        .brandSheet(item: $screenshotSheet) { sheet in
             screenshotScreen(sheet)
         }
         #endif
