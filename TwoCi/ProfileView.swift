@@ -326,6 +326,12 @@ struct SettingsView: View {
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
+                    Link(destination: URL(string: "https://admin.the2ci.com/privacy")!) {
+                        Label("Privacy policy", systemImage: "hand.raised")
+                    }
+                    Link(destination: URL(string: "https://admin.the2ci.com/support")!) {
+                        Label("Help and support", systemImage: "questionmark.circle")
+                    }
                 } header: {
                     Text("Privacy")
                 }
