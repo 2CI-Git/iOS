@@ -167,13 +167,13 @@ struct FeedPostCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(post.title)
-                    .font(.display(.headline, .bold))
+                    .font(.display(size: 17, .bold, relativeTo: .headline))
                     .foregroundStyle(AppTheme.ink)
 
                 let shortBody = PostLinks.trimmingTrailingLink(post.body)
                 if !shortBody.isEmpty {
                     Text(shortBody)
-                        .font(.reading(.callout))
+                        .font(.reading(.subheadline))
                         .lineSpacing(2)
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .lineLimit(6)
@@ -191,7 +191,7 @@ struct FeedPostCard: View {
                 Spacer()
                 Image(systemName: "arrow.up.forward")
             }
-            .font(.display(.callout, .semibold))
+            .font(.display(.subheadline, .semibold))
             .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }

@@ -70,6 +70,10 @@ enum BrandFont {
         tabs.setTitleTextAttributes([.font: tabLabel], for: .normal)
         tabs.setTitleTextAttributes([.font: tabLabel], for: .selected)
 
+        // Sheets are separate UIKit hosts and don't inherit SwiftUI's tint, so
+        // their bar buttons fell back to system blue.
+        UIWindow.appearance().tintColor = UIColor(AppTheme.strong)
+
         let segment = uiFont(.semibold, size: 13, relativeTo: .footnote)
         UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: .normal)
     }

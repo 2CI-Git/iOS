@@ -399,6 +399,7 @@ struct EventDetailView: View {
                         openURL(url)
                     } label: {
                         Label("Join the call", systemImage: "video.fill")
+                            .font(.display(.headline, .semibold))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -666,6 +667,7 @@ struct OneOnOneCard: View {
                         booking = store.bookingLink().map { WebPage(url: $0) }
                     } label: {
                         Label("Book time with Mark", systemImage: "calendar.badge.plus")
+                            .font(.display(.headline, .semibold))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)

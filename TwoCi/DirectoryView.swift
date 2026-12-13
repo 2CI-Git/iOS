@@ -254,7 +254,7 @@ struct MemberCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(member.name)
-                        .font(.display(.subheadline, .semibold))
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                     Spacer()
                     if member.role != .member {
@@ -264,7 +264,7 @@ struct MemberCard: View {
 
                 if !member.titleLine.isEmpty {
                     Text(member.titleLine)
-                        .font(.reading(.callout))
+                        .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                 }
 

@@ -42,7 +42,7 @@ struct FeedDetailView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(post.title)
-                            .font(.display(.title3, .bold))
+                            .font(.display(.title2, .bold))
                             .foregroundStyle(AppTheme.ink)
 
                         Text(PostLinks.attributed(post.body))
@@ -223,6 +223,7 @@ struct FeedDetailView: View {
                     }
                     Text(isSending ? "Posting" : "Post reply")
                 }
+                .font(.display(.subheadline, .semibold))
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
