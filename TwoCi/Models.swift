@@ -200,6 +200,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
     case eventReminders = "event_reminders"
     case polls
     case newMembers = "new_members"
+    case whatYouMissed = "what_you_missed"
     case oneOnOnes = "one_on_ones"
 
     var id: String { rawValue }
@@ -218,7 +219,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .newPosts, .replies, .cohortPosts: .conversation
         case .announcements: .fromMark
         case .events, .eventReminders, .polls: .events
-        case .newMembers, .oneOnOnes: .network
+        case .newMembers, .whatYouMissed, .oneOnOnes: .network
         }
     }
 
@@ -232,6 +233,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .eventReminders: "Event reminders"
         case .polls: "Polls"
         case .newMembers: "New members"
+        case .whatYouMissed: "What you missed"
         case .oneOnOnes: "1:1 reminders"
         }
     }
@@ -246,6 +248,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .eventReminders: "Are you coming, the day before, and an hour before."
         case .polls: "Find a time polls you're asked to answer."
         case .newMembers: "When someone new joins 2CI."
+        case .whatYouMissed: "One catch-up if you haven't been in for a couple of weeks."
         case .oneOnOnes: "An occasional nudge when it's been a while since your last 1:1 with Mark."
         }
     }

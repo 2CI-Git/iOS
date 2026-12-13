@@ -184,6 +184,7 @@ struct OnboardingView: View {
         case .eventReminders: "bell.fill"
         case .polls: "checklist"
         case .newMembers: "person.crop.circle.badge.plus"
+        case .whatYouMissed: "sparkles"
         case .oneOnOnes: "person.2.wave.2.fill"
         }
     }
