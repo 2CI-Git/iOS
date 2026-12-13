@@ -10,12 +10,17 @@ on:
     branches: [claude/project-thread-rrc8pv]
     paths: [.github/workflows/appstore-screenshots.yml]
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Build for iOS Simulator
         run: |
           set -o pipefail
@@ -56,3 +61,11 @@ jobs:
         with:
           name: appstore-screenshots
           path: shots
+      - name: Commit the PNGs to the branch
+        run: |
+          rm -rf appstore-screenshots && mkdir appstore-screenshots && cp shots/*.png appstore-screenshots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add appstore-screenshots
+          git commit -m "App Store screenshots [skip ci]" || exit 0
+          git push
