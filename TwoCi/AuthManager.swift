@@ -13,7 +13,7 @@ enum AuthState: Equatable {
     case signedIn
 }
 
-/// Signs members in by magic link, keeps the session in the Keychain, and
+/// Signs members in with an emailed code or link, keeps the session in the Keychain, and
 /// refreshes it before it expires so members are not bounced to the sign-in
 /// screen every hour.
 @MainActor
@@ -28,6 +28,13 @@ final class AuthManager: ObservableObject {
     @Published var errorMessage: String?
     @Published var isWorking = false
     @Published private(set) var isDemo = false
+    /// Set once a code is on its way: the sign-in screen switches to code entry.
+    @Published private(set) var codeEmail: String?
+    /// When the member may ask for another email. Supabase allows one every 60 seconds.
+    @Published private(set) var resendAvailableAt: Date?
+
+    /// The length of Supabase's email code (Auth > Providers > Email > Email OTP Length).
+    static let codeLength = 6
 
     private let callbackURL = "twoci://auth-callback"
     private let keychain = KeychainStore(service: "com.twoci.ios.session", account: "supabase")
@@ -46,9 +53,13 @@ final class AuthManager: ObservableObject {
         restoreSession()
         #if DEBUG
         if let screen = ScreenshotMode.screen {
-            if screen == "signin" {
+            if screen == "signin" || screen == "signin-code" {
                 session = nil
                 state = .signedOut
+                if screen == "signin-code" {
+                    codeEmail = "alex@company.com"
+                    resendAvailableAt = Date().addingTimeInterval(42)
+                }
             } else {
                 continueInDemoMode()
             }
@@ -58,10 +69,12 @@ final class AuthManager: ObservableObject {
 
     // MARK: - Sign in
 
-    func sendMagicLink(to email: String) async {
-        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    /// Emails a sign-in code and link (the Magic Link template carries both),
+    /// then moves the screen to code entry.
+    func sendSignInEmail(to email: String) async {
+        let normalizedEmail = Self.normalize(email)
 
-        guard normalizedEmail.contains("@"), normalizedEmail.contains(".") else {
+        guard Self.looksLikeEmail(normalizedEmail) else {
             errorMessage = "Enter a valid email address."
             return
         }
@@ -71,8 +84,70 @@ final class AuthManager: ObservableObject {
         statusMessage = nil
 
         do {
-            try await SupabaseAuthClient().sendMagicLink(email: normalizedEmail, redirectTo: callbackURL)
-            statusMessage = "Check \(normalizedEmail) for your 2CI sign-in link."
+            try await SupabaseAuthClient().sendSignInEmail(email: normalizedEmail, redirectTo: callbackURL)
+            codeEmail = normalizedEmail
+            resendAvailableAt = Date().addingTimeInterval(60)
+            rememberPendingCode()
+        } catch AuthClientError.requestFailed(429, let detail) {
+            // One already went out in the last minute, so it's in their inbox.
+            // Go straight to code entry rather than calling it an error.
+            codeEmail = normalizedEmail
+            resendAvailableAt = Date().addingTimeInterval(TimeInterval(detail?.retryAfterSeconds ?? 60))
+            rememberPendingCode()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        isWorking = false
+    }
+
+    /// Sends a fresh code to the address already on the code screen.
+    func resendCode() async {
+        guard let codeEmail else { return }
+        await sendSignInEmail(to: codeEmail)
+        if errorMessage == nil {
+            statusMessage = "New code sent. Use the newest email."
+        }
+    }
+
+    /// For a member who already has a code (an invite, or an email sent from
+    /// another device): go to code entry without sending another.
+    func enterExistingCode(for email: String) {
+        let normalizedEmail = Self.normalize(email)
+        guard Self.looksLikeEmail(normalizedEmail) else {
+            errorMessage = "Enter your email first, so we know whose code it is."
+            return
+        }
+        errorMessage = nil
+        statusMessage = nil
+        codeEmail = normalizedEmail
+        rememberPendingCode()
+    }
+
+    func useDifferentEmail() {
+        codeEmail = nil
+        resendAvailableAt = nil
+        errorMessage = nil
+        statusMessage = nil
+        forgetPendingCode()
+    }
+
+    func verifyCode(_ code: String) async {
+        guard let codeEmail, !isWorking else { return }
+        let digits = code.filter(\.isNumber)
+        guard digits.count == Self.codeLength else { return }
+
+        isWorking = true
+        errorMessage = nil
+        statusMessage = nil
+
+        do {
+            let newSession = try await SupabaseAuthClient().verifyCode(email: codeEmail, code: digits)
+            completeSignIn(newSession)
+        } catch AuthClientError.requestFailed(429, _) {
+            errorMessage = "Too many tries. Wait a minute, then try the code again."
+        } catch AuthClientError.requestFailed(let status, _) where (400..<500).contains(status) {
+            errorMessage = "That code didn't work. Check it against your newest 2CI email, or send a new one."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -97,7 +172,7 @@ final class AuthManager: ObservableObject {
             saveSession(newSession)
             isDemo = false
             state = .signedIn
-        } catch AuthClientError.requestFailed(let statusCode) where statusCode == 400 {
+        } catch AuthClientError.requestFailed(400, _) {
             errorMessage = "That password didn't work."
         } catch {
             errorMessage = error.localizedDescription
@@ -111,10 +186,23 @@ final class AuthManager: ObservableObject {
 
         let values = authValues(from: url)
 
+        // The email's button goes to admin.the2ci.com/open-app, which hands
+        // the app the token hash. Nothing is used up until the app verifies
+        // it here, so a computer or a mail scanner opening the link first
+        // leaves both the link and the code working.
+        if let tokenHash = values["token_hash"], !tokenHash.isEmpty {
+            let type = ["email", "magiclink", "invite"].contains(values["type"] ?? "") ? values["type"]! : "email"
+            Task { await verifyLink(tokenHash: tokenHash, type: type) }
+            return
+        }
+
         guard let accessToken = values["access_token"] else {
-            errorMessage = values["error_description"]?.replacingOccurrences(of: "+", with: " ")
-                ?? values["error"]
-                ?? "That sign-in link didn't work. Request a new one below."
+            // Supabase sends otp_expired both for an old link and for one
+            // already opened, most often on a computer.
+            errorMessage = codeEmail != nil
+                ? "That link was already used or has expired. Type the code from your newest 2CI email, or send a new one."
+                : "That link was already used or has expired. Enter your email to get a new code."
+            statusMessage = nil
             state = .signedOut
             return
         }
@@ -128,15 +216,87 @@ final class AuthManager: ObservableObject {
             expiresAt = nil
         }
 
-        saveSession(SupabaseAuthSession(
+        completeSignIn(SupabaseAuthSession(
             accessToken: accessToken,
             refreshToken: values["refresh_token"],
             expiresAt: expiresAt
         ))
+    }
+
+    private func verifyLink(tokenHash: String, type: String) async {
+        guard !isWorking else { return }
+        isWorking = true
+        errorMessage = nil
+        statusMessage = nil
+
+        do {
+            completeSignIn(try await SupabaseAuthClient().verifyLink(tokenHash: tokenHash, type: type))
+        } catch AuthClientError.requestFailed(let status, _) where (400..<500).contains(status) {
+            errorMessage = codeEmail != nil
+                ? "That link was already used or has expired. Type the code from your newest 2CI email, or send a new one."
+                : "That link was already used or has expired. Enter your email to get a new code."
+            state = .signedOut
+        } catch {
+            errorMessage = error.localizedDescription
+            state = .signedOut
+        }
+
+        isWorking = false
+    }
+
+    private func completeSignIn(_ newSession: SupabaseAuthSession) {
+        saveSession(newSession)
+        codeEmail = nil
+        resendAvailableAt = nil
+        forgetPendingCode()
         statusMessage = nil
         errorMessage = nil
         isDemo = false
         state = .signedIn
+    }
+
+    // MARK: - Pending code
+
+    /// The code screen survives the app being closed while the member checks
+    /// email. Kept for 15 minutes, longer than anyone takes to find it.
+    private let pendingEmailKey = "signInPendingEmail"
+    private let pendingSentAtKey = "signInPendingAt"
+    private let resendAtKey = "signInResendAt"
+
+    private func rememberPendingCode() {
+        let defaults = UserDefaults.standard
+        defaults.set(codeEmail, forKey: pendingEmailKey)
+        defaults.set(Date(), forKey: pendingSentAtKey)
+        defaults.set(resendAvailableAt, forKey: resendAtKey)
+    }
+
+    private func forgetPendingCode() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: pendingEmailKey)
+        defaults.removeObject(forKey: pendingSentAtKey)
+        defaults.removeObject(forKey: resendAtKey)
+    }
+
+    private func restorePendingCode() {
+        let defaults = UserDefaults.standard
+        guard
+            let email = defaults.string(forKey: pendingEmailKey),
+            let sentAt = defaults.object(forKey: pendingSentAtKey) as? Date,
+            Date().timeIntervalSince(sentAt) < 15 * 60
+        else {
+            forgetPendingCode()
+            return
+        }
+        codeEmail = email
+        resendAvailableAt = defaults.object(forKey: resendAtKey) as? Date
+    }
+
+    private static func normalize(_ email: String) -> String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func looksLikeEmail(_ email: String) -> Bool {
+        email.contains("@") && email.contains(".")
     }
 
     func signOut() {
@@ -145,6 +305,8 @@ final class AuthManager: ObservableObject {
         keychain.delete()
         session = nil
         statusMessage = nil
+        codeEmail = nil
+        resendAvailableAt = nil
         isDemo = false
         state = .signedOut
     }
@@ -200,7 +362,7 @@ final class AuthManager: ObservableObject {
             let newSession = try await task.value
             saveSession(newSession)
             return newSession
-        } catch AuthClientError.requestFailed(let statusCode) where (400..<500).contains(statusCode) {
+        } catch AuthClientError.requestFailed(let statusCode, _) where (400..<500).contains(statusCode) {
             // The refresh token was revoked or already used: a real sign-out.
             signOut(reason: "Your session ended. Sign in again with your email.")
             throw AuthError.sessionExpired
@@ -224,6 +386,7 @@ final class AuthManager: ObservableObject {
             let restoredSession = try? JSONDecoder().decode(SupabaseAuthSession.self, from: data)
         else {
             state = .signedOut
+            restorePendingCode()
             return
         }
 
@@ -273,7 +436,9 @@ enum AuthError: LocalizedError {
 // MARK: - Auth API
 
 private struct SupabaseAuthClient {
-    func sendMagicLink(email: String, redirectTo: String) async throws {
+    /// POST /otp. Sends the Magic Link template, which carries both the code
+    /// and the link.
+    func sendSignInEmail(email: String, redirectTo: String) async throws {
         var components = URLComponents(url: SupabaseConfig.projectURL.appending(path: "auth/v1/otp"), resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "redirect_to", value: redirectTo)]
 
@@ -288,8 +453,33 @@ private struct SupabaseAuthClient {
             )
         )
 
-        let (_, response) = try await URLSession.shared.data(for: request)
-        try check(response)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try check(response, data: data)
+    }
+
+    /// POST /verify with type "email", which accepts both sign-in codes and
+    /// invite codes.
+    func verifyCode(email: String, code: String) async throws -> SupabaseAuthSession {
+        var request = URLRequest(url: SupabaseConfig.projectURL.appending(path: "auth/v1/verify"))
+        request.httpMethod = "POST"
+        request.allHTTPHeaderFields = SupabaseConfig.defaultHeaders
+        request.httpBody = try JSONEncoder().encode(["type": "email", "email": email, "token": code])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try check(response, data: data)
+        return try session(from: data)
+    }
+
+    /// POST /verify with the token hash from the email's button.
+    func verifyLink(tokenHash: String, type: String) async throws -> SupabaseAuthSession {
+        var request = URLRequest(url: SupabaseConfig.projectURL.appending(path: "auth/v1/verify"))
+        request.httpMethod = "POST"
+        request.allHTTPHeaderFields = SupabaseConfig.defaultHeaders
+        request.httpBody = try JSONEncoder().encode(["type": type, "token_hash": tokenHash])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try check(response, data: data)
+        return try session(from: data)
     }
 
     func signIn(email: String, password: String) async throws -> SupabaseAuthSession {
@@ -310,8 +500,11 @@ private struct SupabaseAuthClient {
         request.httpBody = try JSONEncoder().encode(body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        try check(response)
+        try check(response, data: data)
+        return try session(from: data)
+    }
 
+    private func session(from data: Data) throws -> SupabaseAuthSession {
         let decoded = try JSONDecoder().decode(TokenResponse.self, from: data)
         let expiresAt: Date? = decoded.expiresAt.map { Date(timeIntervalSince1970: $0) }
             ?? decoded.expiresIn.map { Date().addingTimeInterval($0) }
@@ -323,12 +516,15 @@ private struct SupabaseAuthClient {
         )
     }
 
-    private func check(_ response: URLResponse) throws {
+    private func check(_ response: URLResponse, data: Data) throws {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AuthClientError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            throw AuthClientError.requestFailed(statusCode: httpResponse.statusCode)
+            throw AuthClientError.requestFailed(
+                statusCode: httpResponse.statusCode,
+                detail: try? JSONDecoder().decode(AuthErrorBody.self, from: data)
+            )
         }
     }
 }
@@ -367,20 +563,40 @@ private struct MagicLinkOptions: Encodable {
     }
 }
 
+/// Supabase Auth's error body, e.g. {"error_code": "over_email_send_rate_limit",
+/// "msg": "For security purposes, you can only request this after 43 seconds."}.
+private struct AuthErrorBody: Decodable {
+    let errorCode: String?
+    let msg: String?
+
+    enum CodingKeys: String, CodingKey {
+        case errorCode = "error_code"
+        case msg
+    }
+
+    /// The wait Supabase names in a rate-limit message, if it names one.
+    var retryAfterSeconds: Int? {
+        guard let msg, let range = msg.range(of: #"after (\d+) second"#, options: .regularExpression) else { return nil }
+        return Int(msg[range].filter(\.isNumber))
+    }
+}
+
 private enum AuthClientError: LocalizedError {
     case invalidResponse
-    case requestFailed(statusCode: Int)
+    case requestFailed(statusCode: Int, detail: AuthErrorBody?)
 
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
             "Couldn't reach 2CI. Check your connection and try again."
-        case .requestFailed(let statusCode) where statusCode == 422 || statusCode == 400:
-            "That email isn't on the 2CI invite list. Use the address your invite went to."
-        case .requestFailed(let statusCode) where statusCode == 429:
-            "Too many sign-in links requested. Wait a minute and try again."
+        case .requestFailed(let statusCode, _) where statusCode == 422 || statusCode == 400:
+            // Supabase answers the same way for an address with no login and
+            // for an invite that was never opened, so the copy covers both.
+            "We couldn't find a 2CI login for that email. Use the address your invite went to. If you haven't opened your invite yet, start there."
+        case .requestFailed(let statusCode, _) where statusCode == 429:
+            "Too many emails requested. Wait a minute and try again."
         case .requestFailed:
-            "Couldn't send the sign-in link. Try again in a moment."
+            "Couldn't send your sign-in email. Try again in a moment."
         }
     }
 }
