@@ -7,11 +7,11 @@ struct BrandHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.title.bold())
+                .font(.display(.title, .bold))
                 .foregroundStyle(AppTheme.ink)
 
             Text(subtitle)
-                .font(.subheadline)
+                .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -24,7 +24,7 @@ struct LabelChip: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.display(.caption, .semibold))
             .foregroundStyle(isSelected ? AppTheme.onSelectedFill : AppTheme.strong)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
@@ -38,7 +38,7 @@ struct RoleBadge: View {
 
     var body: some View {
         Text(role.rawValue)
-            .font(.caption2.weight(.bold))
+            .font(.display(.caption2, .bold))
             .foregroundStyle(role == .council ? AppTheme.council : AppTheme.strong)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
@@ -66,7 +66,7 @@ struct AvatarView: View {
                 .fill(member.role == .council ? AppTheme.councilFill : AppTheme.avatarFill)
 
             Text(initials)
-                .font(.system(size: size * 0.34, weight: .bold))
+                .font(.display(fixedSize: size * 0.34, .bold))
                 .foregroundStyle(.white)
 
             if let url = URL(string: member.avatarURL), !member.avatarURL.isEmpty {
@@ -123,10 +123,10 @@ struct EmptyStateView: View {
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(AppTheme.strong.opacity(0.5))
             Text(title)
-                .font(.headline)
+                .font(.display(.headline, .semibold))
                 .foregroundStyle(AppTheme.ink)
             Text(message)
-                .font(.subheadline)
+                .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

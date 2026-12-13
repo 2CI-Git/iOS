@@ -287,18 +287,18 @@ private struct MessageScreen: View {
                     .foregroundStyle(AppTheme.accent)
 
                 Text(title)
-                    .font(.title3.bold())
+                    .font(.display(.title3, .bold))
                     .foregroundStyle(AppTheme.ink)
 
                 Text(message)
-                    .font(.callout)
+                    .font(.reading(.callout))
                     .foregroundStyle(AppTheme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button(action: action) {
                     Text(actionTitle)
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -318,7 +318,7 @@ private struct MessageScreen: View {
 private struct DemoBanner: View {
     var body: some View {
         Text("Demo data · nothing is saved")
-            .font(.caption2.weight(.semibold))
+            .font(.display(.caption2, .semibold))
             .foregroundStyle(AppTheme.muted)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)

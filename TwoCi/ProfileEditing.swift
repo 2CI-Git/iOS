@@ -83,7 +83,7 @@ struct CityPickerView: View {
                                 .foregroundStyle(AppTheme.ink)
                             if !result.subtitle.isEmpty {
                                 Text(result.subtitle)
-                                    .font(.caption)
+                                    .font(.display(.caption, .medium))
                                     .foregroundStyle(AppTheme.muted)
                             }
                         }
@@ -132,7 +132,7 @@ struct PickListView<Item: Identifiable & Hashable>: View {
                             .font(.title3)
                             .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.muted.opacity(0.6))
                         Text(name(option))
-                            .font(.callout.weight(isSelected ? .semibold : .regular))
+                            .font(.display(.callout, isSelected ? .semibold : .medium))
                             .foregroundStyle(AppTheme.ink)
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
@@ -153,7 +153,7 @@ struct PickListView<Item: Identifiable & Hashable>: View {
             }
 
             Text(showsLimitNote ? "You can pick up to \(limit). Unpick one to choose another." : "\(selection.count) of \(limit) picked")
-                .font(.footnote)
+                .font(.reading(.footnote))
                 .foregroundStyle(showsLimitNote ? AppTheme.accent : AppTheme.muted)
                 .animation(.easeOut(duration: 0.2), value: showsLimitNote)
         }
@@ -213,6 +213,7 @@ struct ProfileFieldsForm: View {
             }
             LabeledField("One line about you", optional: true) {
                 TextField("What you'd want a new member to know", text: $draft.headline, axis: .vertical)
+                    .font(.reading(.body))
                     .lineLimit(1...3)
             }
             LabeledField("LinkedIn profile", optional: true) {
@@ -262,11 +263,11 @@ struct LabeledField<Content: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.caption.weight(.semibold))
+                    .font(.display(.caption, .semibold))
                     .foregroundStyle(AppTheme.muted)
                 if optional {
                     Text("optional")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted.opacity(0.7))
                 }
             }
@@ -297,9 +298,9 @@ struct PhoneFields: View {
             Toggle(isOn: $hidePhone) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Hide my phone")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                     Text(hidePhone ? "Only you and Mark can see it." : "Members can call or text you from the directory.")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                 }
             }

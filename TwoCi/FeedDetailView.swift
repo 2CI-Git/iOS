@@ -42,11 +42,11 @@ struct FeedDetailView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(post.title)
-                            .font(.title3.bold())
+                            .font(.display(.title3, .bold))
                             .foregroundStyle(AppTheme.ink)
 
                         Text(PostLinks.attributed(post.body))
-                            .font(.callout)
+                            .font(.reading(.callout))
                             .lineSpacing(3)
                             .foregroundStyle(AppTheme.ink.opacity(0.84))
                             .tint(AppTheme.accent)
@@ -62,12 +62,12 @@ struct FeedDetailView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Replies")
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
 
                     if post.replies.isEmpty {
                         Text("No replies yet. Be the first.")
-                            .font(.subheadline)
+                            .font(.reading(.subheadline))
                             .foregroundStyle(AppTheme.muted)
                             .padding(.vertical, 8)
                     } else {
@@ -198,6 +198,7 @@ struct FeedDetailView: View {
     private func replyComposer(for post: FeedPost) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Write a reply", text: $replyText, axis: .vertical)
+                .font(.reading(.body))
                 .lineLimit(3...8)
                 .padding(10)
                 .background(AppTheme.field)
@@ -258,16 +259,16 @@ private struct ReplyRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(reply.author.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.ink)
 
                     Text(reply.isEdited ? "\(reply.timestamp) · edited" : reply.timestamp)
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                 }
 
                 Text(PostLinks.attributed(reply.body))
-                    .font(.subheadline)
+                    .font(.reading(.subheadline))
                     .foregroundStyle(AppTheme.ink.opacity(0.84))
                     .tint(AppTheme.accent)
                     .fixedSize(horizontal: false, vertical: true)

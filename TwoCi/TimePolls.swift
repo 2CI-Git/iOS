@@ -182,21 +182,21 @@ struct TimePollCard: View {
     private var ask: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(eyebrow)
-                .font(.caption2.weight(.bold))
+                .font(.display(.caption2, .bold))
                 .textCase(.uppercase)
                 .tracking(1.0)
                 .foregroundStyle(AppTheme.cream.opacity(0.8))
             Text(poll.title)
-                .font(.title3.weight(.bold))
+                .font(.display(.title3, .bold))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             Text("\(lead) \(poll.closesLine).")
-                .font(.subheadline)
+                .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.cream.opacity(0.88))
                 .fixedSize(horizontal: false, vertical: true)
             Text("Pick the times that work")
-                .font(.subheadline.weight(.bold))
+                .font(.display(.subheadline, .bold))
                 .foregroundStyle(AppTheme.oxblood)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(AppTheme.cream, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -221,23 +221,23 @@ struct TimePollCard: View {
                 .background(AppTheme.chipFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(eyebrow)
-                    .font(.caption2.weight(.bold))
+                    .font(.display(.caption2, .bold))
                     .textCase(.uppercase)
                     .tracking(0.8)
                     .foregroundStyle(AppTheme.muted)
                 Text(poll.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                     .multilineTextAlignment(.leading)
                 Text(answer.noneWork
                      ? "None of these work for you · \(poll.closesLine)"
                      : "\(picks == 1 ? "1 time works" : "\(picks) times work") for you · \(poll.closesLine)")
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
             }
             Spacer(minLength: 0)
             Text("Change")
-                .font(.caption.weight(.semibold))
+                .font(.display(.caption, .semibold))
                 .foregroundStyle(AppTheme.accent)
         }
         .cardStyle()
@@ -303,7 +303,7 @@ struct TimePollView: View {
                     let noneCount = poll.answers.filter(\.noneWork).count
                     if noneCount > 0 {
                         Text(noneCount == 1 ? "1 person said none of these work." : "\(noneCount) people said none of these work.")
-                            .font(.caption)
+                            .font(.display(.caption, .medium))
                             .foregroundStyle(AppTheme.muted)
                             .frame(maxWidth: .infinity)
                     }
@@ -313,7 +313,7 @@ struct TimePollView: View {
                     footer(poll, hasAnswered: hasAnswered, isChanged: isChanged, canSend: !picks.isEmpty || noneWork)
                 } else if !poll.isPicked {
                     Text("This poll has closed. Mark will let everyone know the time.")
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(AppTheme.muted)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
@@ -329,23 +329,23 @@ struct TimePollView: View {
     private func header(_ poll: TimePoll, zone: TimeZone) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(poll.title)
-                .font(.caption.weight(.bold))
+                .font(.display(.caption, .bold))
                 .textCase(.uppercase)
                 .tracking(1.0)
                 .foregroundStyle(AppTheme.accent)
             Text("Which of these work for you?")
-                .font(.title2.weight(.bold))
+                .font(.display(.title2, .bold))
                 .foregroundStyle(AppTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if !poll.note.isEmpty {
                 Text(poll.note)
-                    .font(.body)
+                    .font(.reading(.body))
                     .foregroundStyle(AppTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
             Text(instructions(poll, zone: zone))
-                .font(.subheadline)
+                .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -391,9 +391,9 @@ struct TimePollView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(poll.optionTitle(option, zone: zone))
-                        .font(.subheadline.weight(.bold))
+                        .font(.display(.subheadline, .bold))
                     Text(poll.optionDetail(option, zone: zone))
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .opacity(0.78)
                 }
                 .foregroundStyle(isOn ? Color.white : AppTheme.ink)
@@ -427,7 +427,7 @@ struct TimePollView: View {
             justSaved = false
         } label: {
             Label("None of these work for me", systemImage: isOn ? "checkmark.circle.fill" : "circle.slash")
-                .font(.subheadline.weight(.semibold))
+                .font(.display(.subheadline, .semibold))
                 .foregroundStyle(isOn ? AppTheme.onSelectedFill : AppTheme.muted)
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .background(isOn ? AppTheme.selectedFill : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -456,7 +456,7 @@ struct TimePollView: View {
                         Text(hasAnswered ? "Update my answer" : "Send my answer")
                     }
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.display(.subheadline, .semibold))
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .foregroundStyle(.white)
                 .background(AppTheme.brandFill.opacity(canSend ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -467,13 +467,13 @@ struct TimePollView: View {
             .transition(.opacity.combined(with: .move(edge: .bottom)))
         } else if hasAnswered {
             Label("Saved. You can change it until \(poll.closesDay).", systemImage: "checkmark.circle")
-                .font(.footnote)
+                .font(.reading(.footnote))
                 .foregroundStyle(AppTheme.muted)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
         } else {
             Text("\(poll.closesLine). Mark picks the time once people have answered.")
-                .font(.footnote)
+                .font(.reading(.footnote))
                 .foregroundStyle(AppTheme.muted)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
@@ -483,22 +483,22 @@ struct TimePollView: View {
     private func pickedBanner(_ poll: TimePoll, option: TimePoll.Option, zone: TimeZone) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Mark picked a time", systemImage: "checkmark.seal.fill")
-                .font(.caption.weight(.bold))
+                .font(.display(.caption, .bold))
                 .textCase(.uppercase)
                 .tracking(0.8)
                 .foregroundStyle(AppTheme.accent)
             Text(poll.optionTitle(option, zone: zone))
-                .font(.headline)
+                .font(.display(.headline, .semibold))
                 .foregroundStyle(AppTheme.ink)
             Text(poll.optionDetail(option, zone: zone))
-                .font(.subheadline)
+                .font(.reading(.subheadline))
                 .foregroundStyle(AppTheme.muted)
             if let eventID = poll.eventID, store.events.contains(where: { $0.id == eventID }) {
                 Button("See the event") {
                     store.requestedEvent = eventID
                     store.requestedTab = .events
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.display(.subheadline, .semibold))
                 .tint(AppTheme.accent)
                 .padding(.top, 2)
             }
@@ -541,7 +541,7 @@ struct VoterFaces: View {
             }
             if extra > 0 {
                 Text("+\(extra)")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.display(fixedSize: 9, .bold))
                     .foregroundStyle(AppTheme.navy)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(AppTheme.powderBlue))

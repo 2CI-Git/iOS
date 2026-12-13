@@ -159,13 +159,13 @@ struct FeedPostCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(post.title)
-                    .font(.headline)
+                    .font(.display(.headline, .semibold))
                     .foregroundStyle(AppTheme.ink)
 
                 let shortBody = PostLinks.trimmingTrailingLink(post.body)
                 if !shortBody.isEmpty {
                     Text(shortBody)
-                        .font(.callout)
+                        .font(.reading(.callout))
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .lineLimit(6)
                         .fixedSize(horizontal: false, vertical: true)
@@ -182,7 +182,7 @@ struct FeedPostCard: View {
                 Spacer()
                 Image(systemName: "arrow.up.forward")
             }
-            .font(.callout.weight(.semibold))
+            .font(.display(.callout, .semibold))
             .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }
@@ -217,7 +217,7 @@ struct PostAuthorHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(post.author.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.ink)
 
                     if post.author.role != .member {
@@ -226,7 +226,7 @@ struct PostAuthorHeader: View {
                 }
 
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
                     .lineLimit(1)
             }

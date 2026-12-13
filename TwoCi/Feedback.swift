@@ -107,19 +107,21 @@ struct FeedbackView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("What's working, what isn't, what you wish 2CI did. Mark reads every note and will get back to you by email or text if it needs a reply.")
-                    .font(.subheadline)
+                    .font(.reading(.subheadline))
                     .foregroundStyle(AppTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
 
                 ZStack(alignment: .topLeading) {
                     if text.isEmpty {
                         Text("Tell Mark what's on your mind")
+                            .font(.reading(.body))
                             .foregroundStyle(AppTheme.muted.opacity(0.7))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 8)
                             .allowsHitTesting(false)
                     }
                     TextEditor(text: $text)
+                        .font(.reading(.body))
                         .focused($isFocused)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 180)
@@ -135,12 +137,12 @@ struct FeedbackView: View {
 
                 HStack(alignment: .firstTextBaseline) {
                     Label(sentWithLine, systemImage: "info.circle")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                     Spacer(minLength: 8)
                     if text.count > Self.maxLength - 200 {
                         Text("\(Self.maxLength - text.count)")
-                            .font(.caption.monospacedDigit())
+                            .font(.display(.caption, .medium).monospacedDigit())
                             .foregroundStyle(text.count > Self.maxLength ? AppTheme.accent : AppTheme.muted)
                     }
                 }
@@ -162,10 +164,10 @@ struct FeedbackView: View {
                 .foregroundStyle(AppTheme.accent)
                 .symbolEffect(.bounce, value: isSent)
             Text(thanksTitle)
-                .font(.title3.bold())
+                .font(.display(.title3, .bold))
                 .foregroundStyle(AppTheme.ink)
             Text("Mark has it. If it needs a reply, he'll be in touch by email or text.")
-                .font(.callout)
+                .font(.reading(.callout))
                 .foregroundStyle(AppTheme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -173,7 +175,7 @@ struct FeedbackView: View {
                 dismiss()
             } label: {
                 Text("Done")
-                    .font(.headline)
+                    .font(.display(.headline, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 22)
             }
             .buttonStyle(.borderedProminent)

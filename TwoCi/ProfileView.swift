@@ -156,11 +156,11 @@ struct EditSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.display(.headline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(AppTheme.muted)
                 }
             }
@@ -190,7 +190,7 @@ struct PhotoPickerRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
                     Label(member.avatarURL.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.on.rectangle")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                 }
                 .disabled(isUploading)
 
@@ -264,10 +264,10 @@ struct SettingsView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Send feedback")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.display(.subheadline, .semibold))
                                     .foregroundStyle(AppTheme.ink)
                                 Text("Tell Mark what's working and what isn't.")
-                                    .font(.caption)
+                                    .font(.display(.caption, .medium))
                                     .foregroundStyle(AppTheme.muted)
                             }
                         } icon: {
@@ -322,7 +322,7 @@ struct SettingsView: View {
 
                 Section {
                     Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
@@ -407,9 +407,9 @@ struct SettingsView: View {
         )) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(preference.topic.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                 Text(preference.topic.detail)
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
             }
         }
@@ -439,7 +439,7 @@ struct SettingsView: View {
                     savePostDelivery(.summary, minutes: (parts.hour ?? 8) * 60 + (parts.minute ?? 0))
                 }
             ), displayedComponents: .hourAndMinute)
-            .font(.subheadline)
+            .font(.reading(.subheadline))
             .tint(AppTheme.accent)
         }
     }
@@ -466,7 +466,7 @@ struct SettingsView: View {
                         UIApplication.shared.open(url)
                     }
                 }
-                .font(.footnote.weight(.semibold))
+                .font(.display(.footnote, .semibold))
                 .tint(AppTheme.accent)
             }
         case .notDetermined:
@@ -478,7 +478,7 @@ struct SettingsView: View {
                         await loadNotificationStatus()
                     }
                 }
-                .font(.footnote.weight(.semibold))
+                .font(.display(.footnote, .semibold))
                 .tint(AppTheme.accent)
             }
         default:

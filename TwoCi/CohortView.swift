@@ -93,7 +93,7 @@ struct CohortView: View {
             }
 
             Text(cohort.cityLabel)
-                .font(.largeTitle.bold())
+                .font(.display(.largeTitle, .bold))
                 .foregroundStyle(AppTheme.ink)
 
             HStack(spacing: 8) {
@@ -102,14 +102,14 @@ struct CohortView: View {
                 }
                 Spacer()
                 Text(statusLabel(cohort.status))
-                    .font(.caption.weight(.bold))
+                    .font(.display(.caption, .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(cohort.status == "completed" ? AppTheme.quietFill : AppTheme.brandFill)
                     .clipShape(Capsule())
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.display(.subheadline, .semibold))
             .foregroundStyle(AppTheme.muted)
         }
         .cardStyle()
@@ -123,7 +123,7 @@ struct CohortView: View {
 
     private func cohortEyebrow(_ cohort: CohortSummary) -> some View {
         Text("Cohort \(cohort.number)")
-            .font(.caption.weight(.bold))
+            .font(.display(.caption, .bold))
             .textCase(.uppercase)
             .tracking(1.2)
             .foregroundStyle(AppTheme.accent)
@@ -134,10 +134,10 @@ struct CohortView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(isVisiting ? "Cohort \(cohort.number)'s space" : "Just your cohort")
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                     Label(isVisiting ? "Only this cohort and 2CI admins can see this." : "Only your cohort and 2CI admins can see this.", systemImage: "lock.fill")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                 }
                 Spacer()
@@ -171,7 +171,7 @@ struct CohortView: View {
     private var rosterSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("In the room · \(roster.count)")
-                .font(.headline)
+                .font(.display(.headline, .semibold))
                 .foregroundStyle(AppTheme.ink)
                 .padding(.top, 8)
 

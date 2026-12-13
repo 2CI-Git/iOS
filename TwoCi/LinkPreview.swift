@@ -137,13 +137,13 @@ struct LinkPreviewCard: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(PostLinks.site(of: url))
-                        .font(.caption2.weight(.bold))
+                        .font(.display(.caption2, .bold))
                         .textCase(.uppercase)
                         .tracking(0.8)
                         .foregroundStyle(AppTheme.accent)
                         .lineLimit(1)
                     Text(shown == nil ? "Loading the page preview" : (shown?.title ?? url.absoluteString))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)

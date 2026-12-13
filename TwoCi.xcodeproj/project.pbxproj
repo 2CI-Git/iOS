@@ -40,6 +40,14 @@
 		1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */; };
 		1A2B3C4D5E6F708192A0B0E6 /* TimePolls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E6 /* TimePolls.swift */; };
 		1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A025 /* Feedback.swift */; };
+		1A2B3C4D5E6F708192A0B0E7 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E7 /* Typography.swift */; };
+		1A2B3C4D5E6F708192A0B0F0 /* Montserrat-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F0 /* Montserrat-Medium.ttf */; };
+		1A2B3C4D5E6F708192A0B0F1 /* Montserrat-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F1 /* Montserrat-SemiBold.ttf */; };
+		1A2B3C4D5E6F708192A0B0F2 /* Montserrat-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F2 /* Montserrat-Bold.ttf */; };
+		1A2B3C4D5E6F708192A0B0F3 /* Montserrat-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F3 /* Montserrat-ExtraBold.ttf */; };
+		1A2B3C4D5E6F708192A0B0F4 /* SourceSerif4-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F4 /* SourceSerif4-Regular.ttf */; };
+		1A2B3C4D5E6F708192A0B0F5 /* SourceSerif4-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F5 /* SourceSerif4-Semibold.ttf */; };
+		1A2B3C4D5E6F708192A0B0F6 /* SourceSerif4-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F6 /* SourceSerif4-Italic.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -79,6 +87,14 @@
 		1A2B3C4D5E6F708192A0A0E6 /* TimePolls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimePolls.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TwoCi.entitlements; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A025 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0E7 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F0 /* Montserrat-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Montserrat-Medium.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F1 /* Montserrat-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Montserrat-SemiBold.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F2 /* Montserrat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Montserrat-Bold.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F3 /* Montserrat-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Montserrat-ExtraBold.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F4 /* SourceSerif4-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSerif4-Regular.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F5 /* SourceSerif4-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSerif4-Semibold.ttf; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A0A0F6 /* SourceSerif4-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSerif4-Italic.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -106,6 +122,7 @@
 				1A2B3C4D5E6F708192A0A001 /* TwoCiApp.swift */,
 				1A2B3C4D5E6F708192A0A002 /* ContentView.swift */,
 				1A2B3C4D5E6F708192A0A007 /* AppTheme.swift */,
+				1A2B3C4D5E6F708192A0A0E7 /* Typography.swift */,
 				1A2B3C4D5E6F708192A0A019 /* SupabaseConfig.swift */,
 				1A2B3C4D5E6F708192A0A020 /* AuthManager.swift */,
 				1A2B3C4D5E6F708192A0A021 /* AuthView.swift */,
@@ -138,6 +155,7 @@
 				1A2B3C4D5E6F708192A0A006 /* LaunchScreen.storyboard */,
 				1A2B3C4D5E6F708192A0A003 /* Assets.xcassets */,
 				1A2B3C4D5E6F708192A0A004 /* Info.plist */,
+				1A2B3C4D5E6F708192A0D004 /* Fonts */,
 			);
 			path = TwoCi;
 			sourceTree = "<group>";
@@ -148,6 +166,20 @@
 				1A2B3C4D5E6F708192A0A005 /* TwoCi.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		1A2B3C4D5E6F708192A0D004 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				1A2B3C4D5E6F708192A0A0F0 /* Montserrat-Medium.ttf */,
+				1A2B3C4D5E6F708192A0A0F1 /* Montserrat-SemiBold.ttf */,
+				1A2B3C4D5E6F708192A0A0F2 /* Montserrat-Bold.ttf */,
+				1A2B3C4D5E6F708192A0A0F3 /* Montserrat-ExtraBold.ttf */,
+				1A2B3C4D5E6F708192A0A0F4 /* SourceSerif4-Regular.ttf */,
+				1A2B3C4D5E6F708192A0A0F5 /* SourceSerif4-Semibold.ttf */,
+				1A2B3C4D5E6F708192A0A0F6 /* SourceSerif4-Italic.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -211,6 +243,13 @@
 			files = (
 				1A2B3C4D5E6F708192A0B003 /* Assets.xcassets in Resources */,
 				1A2B3C4D5E6F708192A0B004 /* LaunchScreen.storyboard in Resources */,
+				1A2B3C4D5E6F708192A0B0F0 /* Montserrat-Medium.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F1 /* Montserrat-SemiBold.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F2 /* Montserrat-Bold.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F3 /* Montserrat-ExtraBold.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F4 /* SourceSerif4-Regular.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F5 /* SourceSerif4-Semibold.ttf in Resources */,
+				1A2B3C4D5E6F708192A0B0F6 /* SourceSerif4-Italic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,6 +298,7 @@
 				1A2B3C4D5E6F708192A0B0E4 /* LinkedInPhoto.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E6 /* TimePolls.swift in Sources */,
+				1A2B3C4D5E6F708192A0B0E7 /* Typography.swift in Sources */,
 				1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */,
 				1A2B3C4D5E6F708192A0B006 /* Models.swift in Sources */,
 				1A2B3C4D5E6F708192A0B007 /* MockServices.swift in Sources */,
