@@ -135,7 +135,7 @@ struct ContentView: View {
                 tab = .directory
             }
         }
-        .sheet(item: $notifiedMember) { member in
+        .brandSheet(item: $notifiedMember) { member in
             NavigationStack { MemberDetailView(member: member) }
         }
         .onChange(of: push.rsvpsChanged) { _, _ in
@@ -148,7 +148,7 @@ struct ContentView: View {
             tab = .events
             bookingPage = store.bookingLink(base: url).map { WebPage(url: $0) }
         }
-        .sheet(item: $bookingPage, onDismiss: {
+        .brandSheet(item: $bookingPage, onDismiss: {
             Task { await store.afterBooking() }
         }) { page in
             SafariView(url: page.url).ignoresSafeArea()
@@ -171,7 +171,7 @@ struct ContentView: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.referralMoment)
         .onChange(of: tab) { _, _ in store.referralMoment = nil }
-        .sheet(isPresented: $isReferring) {
+        .brandSheet(isPresented: $isReferring) {
             ReferSheet()
         }
         #if DEBUG
@@ -190,7 +190,7 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(1))
             screenshotSheet = sheet
         }
-        .sheet(item: $screenshotSheet) { sheet in
+        .brandSheet(item: $screenshotSheet) { sheet in
             screenshotScreen(sheet)
         }
         #endif
@@ -287,18 +287,18 @@ private struct MessageScreen: View {
                     .foregroundStyle(AppTheme.accent)
 
                 Text(title)
-                    .font(.title3.bold())
+                    .font(.display(.title3, .bold))
                     .foregroundStyle(AppTheme.ink)
 
                 Text(message)
-                    .font(.callout)
+                    .font(.reading(.callout))
                     .foregroundStyle(AppTheme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button(action: action) {
                     Text(actionTitle)
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -318,7 +318,7 @@ private struct MessageScreen: View {
 private struct DemoBanner: View {
     var body: some View {
         Text("Demo data · nothing is saved")
-            .font(.caption2.weight(.semibold))
+            .font(.display(.caption2, .semibold))
             .foregroundStyle(AppTheme.muted)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)

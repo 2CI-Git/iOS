@@ -58,7 +58,7 @@ struct LinkedInPhotoButton: View {
                 Task { await run() }
             } label: {
                 Label("Use my LinkedIn photo", systemImage: "person.crop.square")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
             }
             .disabled(isWorking)
         }

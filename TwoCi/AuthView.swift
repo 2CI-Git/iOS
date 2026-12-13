@@ -27,17 +27,17 @@ struct AuthView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Welcome to 2CI")
-                            .font(.title.bold())
+                            .font(.display(.title, .bold))
                             .foregroundStyle(.white)
 
                         Text("Sign in with the email tied to your invite.")
-                            .font(.subheadline)
+                            .font(.reading(.subheadline))
                             .foregroundStyle(.white.opacity(0.72))
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Email")
-                            .font(.caption.weight(.semibold))
+                            .font(.display(.caption, .semibold))
                             .foregroundStyle(.white.opacity(0.74))
 
                         TextField("", text: $email, prompt: Text(verbatim: "you@company.com").foregroundStyle(AppTheme.navy.opacity(0.4)))
@@ -55,7 +55,7 @@ struct AuthView: View {
                     if isReviewAccount {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Password")
-                                .font(.caption.weight(.semibold))
+                                .font(.display(.caption, .semibold))
                                 .foregroundStyle(.white.opacity(0.74))
 
                             SecureField("", text: $password, prompt: Text("From the review notes").foregroundStyle(AppTheme.navy.opacity(0.4)))
@@ -88,7 +88,7 @@ struct AuthView: View {
 
                             Text(buttonTitle)
                         }
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
@@ -110,7 +110,7 @@ struct AuthView: View {
                         authManager.continueInDemoMode()
                     } label: {
                         Label("Continue in demo", systemImage: "iphone")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.display(.subheadline, .semibold))
                             .foregroundStyle(.white.opacity(0.82))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -148,7 +148,7 @@ private struct MessageBanner: View {
                 .foregroundStyle(tint)
 
             Text(text)
-                .font(.footnote)
+                .font(.reading(.footnote))
                 .foregroundStyle(.white.opacity(0.82))
                 .fixedSize(horizontal: false, vertical: true)
 

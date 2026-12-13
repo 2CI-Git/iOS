@@ -81,7 +81,9 @@ struct DirectoryView: View {
                                 ? "Try a different word, or a shorter one."
                                 : searchText.trimmed.isEmpty
                                     ? "Try loosening a filter."
-                                    : "Try a different word, or clear the filters."
+                                    : "Try a different word, or clear the filters.",
+                            actionTitle: picks.isEmpty ? nil : "Clear filters",
+                            action: { picks = [:] }
                         )
                     }
 
@@ -89,7 +91,7 @@ struct DirectoryView: View {
                         NavigationLink(value: result.member) {
                             MemberCard(member: result.member, matchNote: result.note)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle(scale: 0.98))
                     }
                 }
                 .padding(20)
@@ -138,7 +140,7 @@ struct DirectoryView: View {
                     }
                     .foregroundStyle(AppTheme.accent)
                 }
-                .font(.footnote.weight(.medium))
+                .font(.display(.footnote, .medium))
                 .transition(.opacity)
             }
         }
@@ -185,7 +187,7 @@ struct DirectoryView: View {
                     .font(.caption2.weight(.bold))
                     .opacity(0.7)
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.display(.subheadline, .semibold))
             .foregroundStyle(pick == nil ? AppTheme.strong : AppTheme.onSelectedFill)
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
@@ -252,7 +254,7 @@ struct MemberCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(member.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                     Spacer()
                     if member.role != .member {
@@ -262,17 +264,17 @@ struct MemberCard: View {
 
                 if !member.titleLine.isEmpty {
                     Text(member.titleLine)
-                        .font(.callout)
+                        .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                 }
 
                 Text([member.place, member.cohortLabel].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption.weight(.semibold))
+                    .font(.display(.caption, .semibold))
                     .foregroundStyle(AppTheme.strong)
 
                 if let matchNote {
                     Label(matchNote, systemImage: "magnifyingglass")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                         .lineLimit(2)
                 }
@@ -310,12 +312,12 @@ struct MemberDetailView: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text(member.name)
-                                .font(.title3.bold())
+                                .font(.display(.title3, .bold))
                                 .foregroundStyle(AppTheme.ink)
 
                             if !member.titleLine.isEmpty {
                                 Text(member.titleLine)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.display(.subheadline, .semibold))
                                     .foregroundStyle(AppTheme.ink.opacity(0.82))
                             }
 
@@ -327,8 +329,7 @@ struct MemberDetailView: View {
 
                     if !member.headline.isEmpty {
                         Text(member.headline)
-                            .font(.callout)
-                            .italic()
+                            .font(.reading(.callout, .italic))
                             .foregroundStyle(AppTheme.ink.opacity(0.82))
                     }
                 }
@@ -387,7 +388,7 @@ struct MemberDetailView: View {
     private func contactSection(_ member: Member) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Get in touch")
-                .font(.headline)
+                .font(.display(.headline, .semibold))
 
             ForEach([member.email] + store.otherEmails(of: member.id), id: \.self) { email in
                 if let url = URL(string: "mailto:\(email)") {
@@ -433,7 +434,7 @@ struct PickSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.caption.weight(.bold))
+                .font(.display(.caption, .bold))
                 .textCase(.uppercase)
                 .tracking(0.8)
                 .foregroundStyle(AppTheme.muted)
@@ -449,12 +450,12 @@ private struct ProfileFactRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label)
-                .font(.caption.weight(.semibold))
+                .font(.display(.caption, .semibold))
                 .foregroundStyle(AppTheme.muted)
                 .frame(width: 72, alignment: .leading)
 
             Text(value)
-                .font(.subheadline.weight(.semibold))
+                .font(.display(.subheadline, .semibold))
                 .foregroundStyle(AppTheme.ink)
         }
     }
@@ -474,11 +475,11 @@ private struct ContactActionRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.ink)
 
                 Text(detail)
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
             }
 

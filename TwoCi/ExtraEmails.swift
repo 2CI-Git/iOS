@@ -96,8 +96,10 @@ struct EmailsSection: View {
             }
         } header: {
             Text("Your emails")
+                .formHeaderStyle()
         } footer: {
             Text("Add a work or personal address you use with 2CI. Members see confirmed emails on your profile, and coaching sessions you book with them show up in Events. You always sign in with your main email.")
+                .formFooterStyle()
         }
         .listRowBackground(AppTheme.cardBackground)
         .alert("Add an email", isPresented: $isAdding) {
@@ -123,24 +125,24 @@ struct EmailsSection: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(extra.email)
-                    .font(.subheadline)
+                    .font(.reading(.subheadline))
                     .foregroundStyle(AppTheme.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if extra.isConfirmed {
                     Label("Confirmed", systemImage: "checkmark.seal.fill")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                 } else {
                     Text("Waiting for you to tap the link")
-                        .font(.caption)
+                        .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.accent)
                 }
             }
             Spacer(minLength: 8)
             if !extra.isConfirmed {
                 Button("Resend") { send(extra.email) }
-                    .font(.caption.weight(.semibold))
+                    .font(.display(.caption, .semibold))
                     .buttonStyle(.bordered)
                     .tint(AppTheme.accent)
             }

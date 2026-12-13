@@ -63,18 +63,20 @@ struct ComposePostView: View {
                         }
                     } footer: {
                         Text(kindHint)
+                            .formFooterStyle()
                     }
                     .listRowBackground(AppTheme.cardBackground)
                 }
 
                 Section {
                     TextField("Title", text: $title)
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .focused($focusedField, equals: .title)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .body }
 
                     TextField(bodyPlaceholder, text: $bodyText, axis: .vertical)
+                        .font(.reading(.body))
                         .lineLimit(6...14)
                         .focused($focusedField, equals: .body)
                 }

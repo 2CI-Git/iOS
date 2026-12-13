@@ -52,10 +52,10 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(step.title)
-                            .font(.title.bold())
+                            .font(.display(.title, .bold))
                             .foregroundStyle(AppTheme.ink)
                         Text(step.intro)
-                            .font(.subheadline)
+                            .font(.reading(.subheadline))
                             .foregroundStyle(AppTheme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -111,16 +111,16 @@ struct OnboardingView: View {
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(topic.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.display(.subheadline, .semibold))
                                 .foregroundStyle(AppTheme.ink)
                             Text(topic.detail)
-                                .font(.caption)
+                                .font(.display(.caption, .medium))
                                 .foregroundStyle(AppTheme.muted)
                         }
                     }
                 }
                 Text("You can change these any time in Settings.")
-                    .font(.footnote)
+                    .font(.reading(.footnote))
                     .foregroundStyle(AppTheme.muted)
                     .padding(.top, 4)
             }
@@ -150,7 +150,7 @@ struct OnboardingView: View {
                     if isSaving { ProgressView().tint(.white) }
                     Text(primaryLabel)
                 }
-                .font(.headline)
+                .font(.display(.headline, .semibold))
                 .frame(maxWidth: .infinity, minHeight: 22)
             }
             .buttonStyle(.borderedProminent)

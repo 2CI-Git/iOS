@@ -181,7 +181,7 @@ struct EventsView: View {
                         NavigationLink(value: PollRoute(id: poll.id)) {
                             TimePollCard(poll: poll)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle(scale: 0.98))
                     }
 
                     OneOnOneCard()
@@ -199,7 +199,7 @@ struct EventsView: View {
                     ForEach(groups) { group in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(group.title)
-                                .font(.caption.weight(.bold))
+                                .font(.display(.caption, .bold))
                                 .textCase(.uppercase)
                                 .tracking(1.2)
                                 .foregroundStyle(AppTheme.accent)
@@ -207,7 +207,7 @@ struct EventsView: View {
                                 NavigationLink(value: event.id) {
                                     EventCard(event: event)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableStyle(scale: 0.98))
                             }
                         }
                     }
@@ -273,37 +273,37 @@ struct EventCard: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(event.kind.label)
-                    .font(.caption2.weight(.bold))
+                    .font(.display(.caption2, .bold))
                     .textCase(.uppercase)
                     .tracking(0.8)
                     .foregroundStyle(AppTheme.muted)
 
                 Text(event.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(event.isCancelled ? AppTheme.muted : AppTheme.ink)
                     .strikethrough(event.isCancelled)
                     .multilineTextAlignment(.leading)
 
                 Text([event.allDay ? event.dayLine : event.timeLine, event.placeLine].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
 
                 if event.isCancelled {
                     Text("Cancelled")
-                        .font(.caption.weight(.semibold))
+                        .font(.display(.caption, .semibold))
                         .foregroundStyle(AppTheme.council)
                 } else if event.rsvpEnabled {
                     HStack(spacing: 8) {
                         if let mine = event.response(of: store.currentMember?.id) {
                             Label(mine == .going ? "You're going" : "Can't make it",
                                   systemImage: mine == .going ? "checkmark.circle.fill" : "xmark.circle")
-                                .font(.caption.weight(.semibold))
+                                .font(.display(.caption, .semibold))
                                 .foregroundStyle(mine == .going ? AppTheme.accent : AppTheme.muted)
                         }
                         let going = event.goingIDs.count
                         if going > 0 {
                             Text(going == 1 ? "1 going" : "\(going) going")
-                                .font(.caption)
+                                .font(.display(.caption, .medium))
                                 .foregroundStyle(AppTheme.muted)
                         }
                     }
@@ -325,11 +325,11 @@ struct DateBadge: View {
     var body: some View {
         VStack(spacing: 1) {
             Text(Self.string(date, "MMM", zone))
-                .font(.caption2.weight(.bold))
+                .font(.display(.caption2, .bold))
                 .textCase(.uppercase)
                 .tracking(0.6)
             Text(Self.string(date, "d", zone))
-                .font(.title3.weight(.bold))
+                .font(.display(.title3, .bold))
                 .monospacedDigit()
         }
         .foregroundStyle(isMuted ? AppTheme.muted : AppTheme.accent)
@@ -399,6 +399,7 @@ struct EventDetailView: View {
                         openURL(url)
                     } label: {
                         Label("Join the call", systemImage: "video.fill")
+                            .font(.display(.headline, .semibold))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -408,7 +409,8 @@ struct EventDetailView: View {
 
                 if !event.details.isEmpty {
                     Text(event.details)
-                        .font(.body)
+                        .font(.reading(.body))
+                        .lineSpacing(3)
                         .foregroundStyle(AppTheme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -416,7 +418,7 @@ struct EventDetailView: View {
                 if event.rsvpEnabled && !event.isCancelled && !event.isOver {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(mine == nil ? "Are you coming?" : "Your answer")
-                            .font(.headline)
+                            .font(.display(.headline, .semibold))
                             .foregroundStyle(AppTheme.ink)
                         HStack(spacing: 10) {
                             rsvpButton(event, .going, mine: mine)
@@ -430,7 +432,7 @@ struct EventDetailView: View {
                         isAddingToCalendar = true
                     } label: {
                         Label("Add to Calendar", systemImage: "calendar.badge.plus")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.display(.subheadline, .semibold))
                             .foregroundStyle(AppTheme.accent)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -447,12 +449,12 @@ struct EventDetailView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(event.isOver ? "Who went" : "Who's going")
-                                .font(.headline)
+                                .font(.display(.headline, .semibold))
                                 .foregroundStyle(AppTheme.ink)
                             Spacer()
                             if !going.isEmpty {
                                 Text("\(going.count)")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.display(.subheadline, .semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(AppTheme.muted)
                             }
@@ -469,10 +471,10 @@ struct EventDetailView: View {
                                             AvatarView(member: member, size: 36)
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(member.id == me ? "\(member.name) (you)" : member.name)
-                                                    .font(.subheadline.weight(.semibold))
+                                                    .font(.display(.subheadline, .semibold))
                                                     .foregroundStyle(AppTheme.ink)
                                                 Text([member.title, member.company].filter { !$0.isEmpty }.joined(separator: ", "))
-                                                    .font(.caption)
+                                                    .font(.display(.caption, .medium))
                                                     .foregroundStyle(AppTheme.muted)
                                                     .lineLimit(1)
                                             }
@@ -494,7 +496,7 @@ struct EventDetailView: View {
         .background(AppTheme.pageBackground)
         .navigationBarTitleDisplayMode(.inline)
         .saveErrorAlert($errorMessage)
-        .sheet(isPresented: $isAddingToCalendar) {
+        .brandSheet(isPresented: $isAddingToCalendar) {
             CalendarSheet(event: event)
                 .ignoresSafeArea()
         }
@@ -508,11 +510,11 @@ struct EventDetailView: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                 if let detail {
                     Text(detail)
-                        .font(.subheadline)
+                        .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                 }
             }
@@ -551,7 +553,7 @@ struct EventDetailView: View {
             }
         } label: {
             Label(title, systemImage: icon)
-                .font(.subheadline.weight(.semibold))
+                .font(.display(.subheadline, .semibold))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .foregroundStyle(isFilled ? text : AppTheme.strong)
@@ -632,14 +634,14 @@ struct OneOnOneCard: View {
                     Image(systemName: "person.2.wave.2.fill")
                         .foregroundStyle(AppTheme.accent)
                     Text("Your 1:1 with Mark")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                 }
 
                 if let next {
                     let zone = TimeZone.current
                     Text("\(EventFormat.day(zone).string(from: next.startsAt)) · \(EventFormat.time(zone).string(from: next.startsAt)) \(EventFormat.zoneName(zone, at: next.startsAt))")
-                        .font(.title3.weight(.semibold))
+                        .font(.display(.title3, .semibold))
                         .foregroundStyle(AppTheme.ink)
                     HStack(spacing: 10) {
                         if let join = next.joinURL, Date.now >= next.startsAt.addingTimeInterval(-15 * 60) {
@@ -655,16 +657,17 @@ struct OneOnOneCard: View {
                                 .tint(AppTheme.strong)
                         }
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                 } else {
                     Text("A coaching session, just you and Mark. Pick a time that works.")
-                        .font(.subheadline)
+                        .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         booking = store.bookingLink().map { WebPage(url: $0) }
                     } label: {
                         Label("Book time with Mark", systemImage: "calendar.badge.plus")
+                            .font(.display(.headline, .semibold))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -674,7 +677,7 @@ struct OneOnOneCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardStyle()
-            .sheet(item: $booking, onDismiss: {
+            .brandSheet(item: $booking, onDismiss: {
                 Task { await store.afterBooking() }
             }) { page in
                 SafariView(url: page.url).ignoresSafeArea()
@@ -875,7 +878,7 @@ struct EventHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(event.title)
-                .font(.largeTitle.bold())
+                .font(.display(.largeTitle, .bold))
                 .foregroundStyle(AppTheme.cream)
                 .strikethrough(event.isCancelled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -886,14 +889,14 @@ struct EventHero: View {
         .overlay(alignment: .top) {
             HStack(alignment: .center) {
                 Text(event.kind.label)
-                    .font(.caption.weight(.bold))
+                    .font(.display(.caption, .bold))
                     .textCase(.uppercase)
                     .tracking(1.2)
                     .foregroundStyle(AppTheme.cream.opacity(0.8))
                 Spacer()
                 if let when = countdown {
                     Text(when)
-                        .font(.caption.weight(.bold))
+                        .font(.display(.caption, .bold))
                         .foregroundStyle(AppTheme.cream)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -907,7 +910,7 @@ struct EventHero: View {
                 LinearGradient(colors: [Self.top, AppTheme.oxblood, Self.bottom],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                 Text(dayNumber)
-                    .font(.system(size: 168, weight: .heavy))
+                    .font(.display(fixedSize: 168, .heavy))
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.07))
                     .offset(x: 8, y: 44)
@@ -973,10 +976,10 @@ struct NobodyGoingYet: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("No one yet")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                 Text(declined ? "When people say they're going, they'll show up here." : "Be the first to say you're going.")
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

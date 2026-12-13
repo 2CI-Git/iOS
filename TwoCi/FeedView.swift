@@ -12,8 +12,10 @@ struct FeedView: View {
                     if store.feedPosts.isEmpty {
                         EmptyStateView(
                             systemImage: "text.bubble",
-                            title: "Nothing here yet",
-                            message: "Ask the network a question or share something worth reading. The first post sets the tone."
+                            title: "The floor is yours",
+                            message: "Ask the network a question or share something worth reading. The first post sets the tone.",
+                            actionTitle: store.can(.feedPost) ? "Write the first post" : nil,
+                            action: { isShowingComposer = true }
                         )
                     }
 
@@ -49,7 +51,7 @@ struct FeedView: View {
             .navigationDestination(for: UUID.self) { postID in
                 FeedDetailView(postID: postID)
             }
-            .sheet(isPresented: $isShowingComposer) {
+            .brandSheet(isPresented: $isShowingComposer) {
                 ComposePostView(destination: .feed)
             }
             .opensRequestedPost(on: .feed) { path = [$0] }
@@ -102,7 +104,12 @@ struct PostList: View {
             NavigationLink(value: post.id) {
                 FeedPostCard(post: post)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle(scale: 0.98))
+            // A new post slides in at the top; a deleted one fades away.
+            .transition(.asymmetric(
+                insertion: .move(edge: .top).combined(with: .opacity),
+                removal: .opacity.combined(with: .scale(scale: 0.96))
+            ))
             .contextMenu {
                 if store.canEdit(post) {
                     Button {
@@ -121,7 +128,8 @@ struct PostList: View {
             }
         }
         }
-        .sheet(item: $editingPost) { post in
+        .animation(.snappy(duration: 0.3), value: posts.map(\.id))
+        .brandSheet(item: $editingPost) { post in
             ComposePostView(editing: post)
         }
         .confirmationDialog(
@@ -159,13 +167,14 @@ struct FeedPostCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(post.title)
-                    .font(.headline)
+                    .font(.display(size: 17, .bold, relativeTo: .headline))
                     .foregroundStyle(AppTheme.ink)
 
                 let shortBody = PostLinks.trimmingTrailingLink(post.body)
                 if !shortBody.isEmpty {
                     Text(shortBody)
-                        .font(.callout)
+                        .font(.reading(.subheadline))
+                        .lineSpacing(2)
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .lineLimit(6)
                         .fixedSize(horizontal: false, vertical: true)
@@ -182,7 +191,7 @@ struct FeedPostCard: View {
                 Spacer()
                 Image(systemName: "arrow.up.forward")
             }
-            .font(.callout.weight(.semibold))
+            .font(.display(.subheadline, .semibold))
             .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }
@@ -217,7 +226,7 @@ struct PostAuthorHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(post.author.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.ink)
 
                     if post.author.role != .member {
@@ -226,7 +235,7 @@ struct PostAuthorHeader: View {
                 }
 
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
                     .lineLimit(1)
             }

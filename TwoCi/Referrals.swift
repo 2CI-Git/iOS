@@ -162,10 +162,10 @@ struct ReferCard: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Refer a friend")
-                        .font(.headline)
+                        .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
                     Text("Know someone who belongs in 2CI? Send them your link.")
-                        .font(.subheadline)
+                        .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -205,11 +205,11 @@ struct ReferSheet: View {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Know someone who belongs here?")
-                            .font(.title2.bold())
+                            .font(.display(.title2, .bold))
                             .foregroundStyle(AppTheme.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("2CI grows one trusted introduction at a time. Send a friend your link, and they'll land on the2ci.com to learn more.")
-                            .font(.body)
+                            .font(.reading(.body))
                             .foregroundStyle(AppTheme.ink.opacity(0.82))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -226,7 +226,7 @@ struct ReferSheet: View {
                     Text(thanked
                          ? "Thank you for spreading the word."
                          : "You'll see the message before it goes, so you can make it your own.")
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(thanked ? AppTheme.accent : AppTheme.muted)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
@@ -246,7 +246,7 @@ struct ReferSheet: View {
         .task {
             do { try await store.loadReferralSlug() } catch { errorMessage = error.localizedDescription }
         }
-        .sheet(isPresented: $isComposingText) {
+        .brandSheet(isPresented: $isComposingText) {
             if let link = store.referralURL {
                 MessageComposer(body: ReferralDraft.text(link: link)) { sent in
                     isComposingText = false
@@ -255,7 +255,7 @@ struct ReferSheet: View {
                 .ignoresSafeArea()
             }
         }
-        .sheet(isPresented: $isComposingEmail) {
+        .brandSheet(isPresented: $isComposingEmail) {
             if let link = store.referralURL {
                 MailComposer(subject: ReferralDraft.emailSubject, body: ReferralDraft.email(link: link, from: store.currentMember?.name ?? "")) { sent in
                     isComposingEmail = false
@@ -264,7 +264,7 @@ struct ReferSheet: View {
                 .ignoresSafeArea()
             }
         }
-        .sheet(isPresented: $isSharing) {
+        .brandSheet(isPresented: $isSharing) {
             if let link = store.referralURL {
                 ActivityView(items: [ReferralDraft.text(link: link)]) { completed in
                     isSharing = false
@@ -281,18 +281,18 @@ struct ReferSheet: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("YOUR LINK")
-                    .font(.caption2.weight(.semibold))
+                    .font(.display(.caption2, .semibold))
                     .tracking(1.2)
                     .foregroundStyle(AppTheme.muted)
                 if let slug = store.referralSlug {
                     (Text(AppStore.referralHost + "/").foregroundStyle(AppTheme.ink.opacity(0.7))
                         + Text(slug).foregroundStyle(AppTheme.accent))
-                        .font(.body.weight(.semibold))
+                        .font(.display(.body, .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 } else {
                     Text(AppStore.referralHost + "/…")
-                        .font(.body.weight(.semibold))
+                        .font(.display(.body, .semibold))
                         .foregroundStyle(AppTheme.muted)
                         .redacted(reason: .placeholder)
                 }
@@ -309,7 +309,7 @@ struct ReferSheet: View {
                 }
             } label: {
                 Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.accent)
                     .contentTransition(.symbolEffect(.replace))
             }
@@ -323,7 +323,7 @@ struct ReferSheet: View {
     private func sendButton(_ title: String, icon: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.headline)
+                .font(.display(.headline, .semibold))
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .foregroundStyle(filled ? Color.white : AppTheme.accent)
                 .background(
@@ -387,15 +387,15 @@ struct ReferralMomentCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(moment.headline)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                 Text(moment.message)
-                    .font(.subheadline)
+                    .font(.reading(.subheadline))
                     .foregroundStyle(AppTheme.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: onRefer) {
                     Text("Send your link")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                         .foregroundStyle(AppTheme.accent)
                 }
                 .buttonStyle(.plain)

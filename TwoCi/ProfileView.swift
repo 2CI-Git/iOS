@@ -33,13 +33,13 @@ struct ProfileView: View {
                     .accessibilityLabel("Settings")
                 }
             }
-            .sheet(isPresented: $isEditing) {
+            .brandSheet(isPresented: $isEditing) {
                 ProfileEditView()
             }
-            .sheet(isPresented: $isShowingSettings) {
+            .brandSheet(isPresented: $isShowingSettings) {
                 SettingsView()
             }
-            .sheet(isPresented: $isReferring) {
+            .brandSheet(isPresented: $isReferring) {
                 ReferSheet()
             }
         }
@@ -156,11 +156,11 @@ struct EditSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.display(.headline, .semibold))
                     .foregroundStyle(AppTheme.ink)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(AppTheme.muted)
                 }
             }
@@ -190,7 +190,7 @@ struct PhotoPickerRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
                     Label(member.avatarURL.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.on.rectangle")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.display(.subheadline, .semibold))
                 }
                 .disabled(isUploading)
 
@@ -264,10 +264,10 @@ struct SettingsView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Send feedback")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.display(.subheadline, .semibold))
                                     .foregroundStyle(AppTheme.ink)
                                 Text("Tell Mark what's working and what isn't.")
-                                    .font(.caption)
+                                    .font(.display(.caption, .medium))
                                     .foregroundStyle(AppTheme.muted)
                             }
                         } icon: {
@@ -277,6 +277,7 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Or shake your phone on any tab.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -290,8 +291,10 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text("Appearance")
+                        .formHeaderStyle()
                 } footer: {
                     Text("Match phone switches between light and dark with your iPhone.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -307,10 +310,16 @@ struct SettingsView: View {
                         if group == PushTopic.Group.allCases.first {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Push notifications")
+                                    .font(.display(.subheadline, .bold))
+                                    .foregroundStyle(AppTheme.ink)
+                                    .textCase(nil)
+                                    .padding(.bottom, 6)
                                 Text(group.rawValue)
+                                    .formHeaderStyle()
                             }
                         } else {
                             Text(group.rawValue)
+                                .formHeaderStyle()
                         }
                     } footer: {
                         if group == PushTopic.Group.allCases.last {
@@ -322,7 +331,7 @@ struct SettingsView: View {
 
                 Section {
                     Text("Admins can see whether you've been in the app recently and how often you post or reply. Nobody can see what you read or whose profile you opened.")
-                        .font(.footnote)
+                        .font(.reading(.footnote))
                         .foregroundStyle(AppTheme.ink.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
@@ -334,6 +343,7 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Privacy")
+                        .formHeaderStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
 
@@ -363,6 +373,7 @@ struct SettingsView: View {
                     Text(deletionRequested
                          ? "We'll remove your profile, posts, and replies within 7 days and email you when it's done."
                          : "Removes your profile, posts, and replies from 2CI.")
+                        .formFooterStyle()
                 }
                 .listRowBackground(AppTheme.cardBackground)
             }
@@ -377,7 +388,7 @@ struct SettingsView: View {
             }
             .saveErrorAlert($errorMessage)
             .task(id: scenePhase) { await loadNotificationStatus() }
-            .sheet(isPresented: $isSendingFeedback) {
+            .brandSheet(isPresented: $isSendingFeedback) {
                 FeedbackView(screen: "Settings", source: .menu)
             }
             .confirmationDialog("Delete your 2CI account?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
@@ -413,9 +424,9 @@ struct SettingsView: View {
         )) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(preference.topic.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.display(.subheadline, .semibold))
                 Text(preference.topic.detail)
-                    .font(.caption)
+                    .font(.display(.caption, .medium))
                     .foregroundStyle(AppTheme.muted)
             }
         }
@@ -445,7 +456,7 @@ struct SettingsView: View {
                     savePostDelivery(.summary, minutes: (parts.hour ?? 8) * 60 + (parts.minute ?? 0))
                 }
             ), displayedComponents: .hourAndMinute)
-            .font(.subheadline)
+            .font(.reading(.subheadline))
             .tint(AppTheme.accent)
         }
     }
@@ -467,24 +478,26 @@ struct SettingsView: View {
         case .denied:
             VStack(alignment: .leading, spacing: 6) {
                 Text("Notifications are off for 2CI in your iPhone's settings, so none of these will arrive.")
+                    .formFooterStyle()
                 Button("Open iPhone Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
                 }
-                .font(.footnote.weight(.semibold))
+                .font(.display(.footnote, .semibold))
                 .tint(AppTheme.accent)
             }
         case .notDetermined:
             VStack(alignment: .leading, spacing: 6) {
                 Text("2CI hasn't asked to send notifications yet.")
+                    .formFooterStyle()
                 Button("Turn on notifications") {
                     Task {
                         await PushManager.shared.requestAuthorization()
                         await loadNotificationStatus()
                     }
                 }
-                .font(.footnote.weight(.semibold))
+                .font(.display(.footnote, .semibold))
                 .tint(AppTheme.accent)
             }
         default:
