@@ -119,6 +119,9 @@ struct CohortView: View {
                 .foregroundStyle(AppTheme.muted)
             }
         }
+        // Full width even when nothing in the card pushes it out (the
+        // Council's header has no dates row).
+        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
     }
 
