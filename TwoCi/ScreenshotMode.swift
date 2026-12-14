@@ -25,7 +25,7 @@ enum ScreenshotMode {
         switch screen ?? "" {
         case "directory", "directory-empty", "directory-search", "directory-filtered", "member": .directory
         case "events", "event", "event-empty", "poll", "events-booked", "refer-moment": .events
-        case "cohort", "cohort-empty", "cohort-none": .cohort
+        case "cohort", "cohort-empty", "cohort-none", "council": .cohort
         case "you", "settings", "edit", "refer": .you
         default: .feed
         }

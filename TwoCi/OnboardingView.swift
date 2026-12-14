@@ -103,7 +103,8 @@ struct OnboardingView: View {
         case .notifications:
             VStack(alignment: .leading, spacing: 12) {
                 // The main ones; Settings has every switch.
-                ForEach([PushTopic.newPosts, .replies, .cohortPosts, .announcements, .events, .oneOnOnes]) { topic in
+                ForEach([PushTopic.newPosts, .replies, .cohortPosts, .councilPosts, .announcements, .events, .oneOnOnes]
+                    .filter { $0.applies(to: store.currentMember?.role ?? .member) }) { topic in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: icon(for: topic))
                             .font(.headline)
@@ -179,6 +180,7 @@ struct OnboardingView: View {
         case .newPosts: "text.bubble.fill"
         case .replies: "arrowshape.turn.up.left.fill"
         case .cohortPosts: "lock.fill"
+        case .councilPosts: "building.columns.fill"
         case .announcements: "megaphone.fill"
         case .events: "calendar"
         case .eventReminders: "bell.fill"

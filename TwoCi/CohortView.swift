@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The member's cohort: who was in the room, and a private space only that
-/// cohort (and admins) can read and post to.
+/// cohort (and admins) can read and post to. Council members also get the
+/// Council's space here, picked from the same switcher.
 struct CohortView: View {
     @EnvironmentObject private var store: AppStore
     @State private var isShowingComposer = false
@@ -87,7 +88,7 @@ struct CohortView: View {
                             .foregroundStyle(AppTheme.accent)
                     }
                 }
-                .accessibilityLabel("Cohort \(cohort.number). Switch cohort")
+                .accessibilityLabel(cohort.isCouncil ? "The Council. Switch space" : "Cohort \(cohort.number). Switch cohort")
             } else {
                 cohortEyebrow(cohort)
             }
@@ -96,22 +97,31 @@ struct CohortView: View {
                 .font(.display(.largeTitle, .bold))
                 .foregroundStyle(AppTheme.ink)
 
-            HStack(spacing: 8) {
-                if let dates = cohort.dateRange {
-                    Label(dates, systemImage: "calendar")
+            if cohort.isCouncil {
+                Label(roster.count == 1 ? "1 member" : "\(roster.count) members", systemImage: "person.2")
+                    .font(.display(.subheadline, .semibold))
+                    .foregroundStyle(AppTheme.muted)
+            } else {
+                HStack(spacing: 8) {
+                    if let dates = cohort.dateRange {
+                        Label(dates, systemImage: "calendar")
+                    }
+                    Spacer()
+                    Text(statusLabel(cohort.status))
+                        .font(.display(.caption, .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(cohort.status == "completed" ? AppTheme.quietFill : AppTheme.brandFill)
+                        .clipShape(Capsule())
                 }
-                Spacer()
-                Text(statusLabel(cohort.status))
-                    .font(.display(.caption, .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(cohort.status == "completed" ? AppTheme.quietFill : AppTheme.brandFill)
-                    .clipShape(Capsule())
+                .font(.display(.subheadline, .semibold))
+                .foregroundStyle(AppTheme.muted)
             }
-            .font(.display(.subheadline, .semibold))
-            .foregroundStyle(AppTheme.muted)
         }
+        // Full width even when nothing in the card pushes it out (the
+        // Council's header has no dates row).
+        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
     }
 
@@ -122,7 +132,7 @@ struct CohortView: View {
     }
 
     private func cohortEyebrow(_ cohort: CohortSummary) -> some View {
-        Text("Cohort \(cohort.number)")
+        Text(cohort.isCouncil ? "Council" : "Cohort \(cohort.number)")
             .font(.display(.caption, .bold))
             .textCase(.uppercase)
             .tracking(1.2)
@@ -133,10 +143,10 @@ struct CohortView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(isVisiting ? "Cohort \(cohort.number)'s space" : "Just your cohort")
+                    Text(spaceTitle(cohort))
                         .font(.display(.headline, .semibold))
                         .foregroundStyle(AppTheme.ink)
-                    Label(isVisiting ? "Only this cohort and 2CI admins can see this." : "Only your cohort and 2CI admins can see this.", systemImage: "lock.fill")
+                    Label(privacyLine(cohort), systemImage: "lock.fill")
                         .font(.display(.caption, .medium))
                         .foregroundStyle(AppTheme.muted)
                 }
@@ -148,7 +158,7 @@ struct CohortView: View {
                         Image(systemName: "square.and.pencil")
                             .font(.headline)
                     }
-                    .accessibilityLabel(isVisiting ? "Post to Cohort \(cohort.number)" : "Post to your cohort")
+                    .accessibilityLabel(cohort.isCouncil ? "Post to the Council" : isVisiting ? "Post to Cohort \(cohort.number)" : "Post to your cohort")
                 }
             }
 
@@ -156,7 +166,9 @@ struct CohortView: View {
                 EmptyStateView(
                     systemImage: "lock.rectangle.stack",
                     title: "Quiet so far",
-                    message: isVisiting
+                    message: cohort.isCouncil
+                        ? (isVisiting ? "Nothing posted in the Council's space yet." : "Share what you're seeing across the network, or ask the others what they think.")
+                        : isVisiting
                         ? "Nothing posted in Cohort \(cohort.number)'s space yet."
                         : "Follow up on something from \(cohort.city), or check in on someone you met there.",
                     actionTitle: store.can(.cohortPost) ? "Start the conversation" : nil,
@@ -172,7 +184,7 @@ struct CohortView: View {
 
     private var rosterSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("In the room · \(roster.count)")
+            Text("\(store.cohort?.isCouncil == true ? "On the Council" : "In the room") · \(roster.count)")
                 .font(.display(.headline, .semibold))
                 .foregroundStyle(AppTheme.ink)
                 .padding(.top, 8)
@@ -184,6 +196,16 @@ struct CohortView: View {
                 .buttonStyle(PressableStyle(scale: 0.98))
             }
         }
+    }
+
+    private func spaceTitle(_ cohort: CohortSummary) -> String {
+        if cohort.isCouncil { return isVisiting ? "The Council's space" : "Just the Council" }
+        return isVisiting ? "Cohort \(cohort.number)'s space" : "Just your cohort"
+    }
+
+    private func privacyLine(_ cohort: CohortSummary) -> String {
+        if cohort.isCouncil { return "Only the Council and 2CI admins can see this." }
+        return isVisiting ? "Only this cohort and 2CI admins can see this." : "Only your cohort and 2CI admins can see this."
     }
 
     private func statusLabel(_ status: String) -> String {
