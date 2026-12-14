@@ -63,12 +63,28 @@ struct CohortSummary: Identifiable, Hashable {
     let status: String
     /// Set by admins in the portal, or blank.
     var emoji: String = ""
+    /// The Council's private space (migration 0023): not a cohort, has no
+    /// number or dates, and is for everyone whose role is Council.
+    var isCouncil = false
+
+    /// The Council's space. `number` is 0 so it sorts after every cohort.
+    static func council(id: UUID, emoji: String = "") -> CohortSummary {
+        CohortSummary(id: id, number: 0, name: "Council", city: "", startsOn: nil, endsOn: nil,
+                      status: "active", emoji: emoji, isCouncil: true)
+    }
 
     /// "🌵 Scottsdale", or just the city when the cohort has no emoji.
-    var cityLabel: String { emoji.isEmpty ? city : "\(emoji) \(city)" }
+    /// "The Council" for the Council.
+    var cityLabel: String {
+        let place = isCouncil ? "The Council" : city
+        return emoji.isEmpty ? place : "\(emoji) \(place)"
+    }
 
-    /// "Cohort 2 · 🌵 Scottsdale"
-    var shortLabel: String { "Cohort \(number) · \(cityLabel)" }
+    /// "Cohort 2 · 🌵 Scottsdale", or "The Council".
+    var shortLabel: String { isCouncil ? cityLabel : "Cohort \(number) · \(cityLabel)" }
+
+    /// "Cohort 2" or "the Council", for running text.
+    var spaceName: String { isCouncil ? "the Council" : "Cohort \(number)" }
 
     /// "2–4 Feb 2027", or nil when dates are not set yet.
     ///
@@ -120,7 +136,9 @@ struct Member: Identifiable, Hashable {
 
     var allCohorts: [CohortSummary] { cohorts.isEmpty ? [cohort].compactMap { $0 } : cohorts }
 
-    func isIn(_ cohort: CohortSummary) -> Bool { allCohorts.contains { $0.id == cohort.id } }
+    func isIn(_ cohort: CohortSummary) -> Bool {
+        cohort.isCouncil ? role == .council : allCohorts.contains { $0.id == cohort.id }
+    }
 
     /// "Cohort 2 · 🌵 Scottsdale", or "Cohorts 2 and 4" for several.
     var cohortLabel: String {
@@ -195,6 +213,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
     case newPosts = "new_posts"
     case replies
     case cohortPosts = "cohort_posts"
+    case councilPosts = "council_posts"
     case announcements
     case events
     case eventReminders = "event_reminders"
@@ -216,11 +235,17 @@ enum PushTopic: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .newPosts, .replies, .cohortPosts: .conversation
+        case .newPosts, .replies, .cohortPosts, .councilPosts: .conversation
         case .announcements: .fromMark
         case .events, .eventReminders, .polls: .events
         case .newMembers, .whatYouMissed, .oneOnOnes: .network
         }
+    }
+
+    /// Whether this switch applies to someone with this role. Council posts
+    /// only reach the Council.
+    func applies(to role: MemberRole) -> Bool {
+        self != .councilPosts || role == .council
     }
 
     var title: String {
@@ -228,6 +253,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .newPosts: "New posts"
         case .replies: "Replies"
         case .cohortPosts: "Cohort posts"
+        case .councilPosts: "Council posts"
         case .announcements: "Announcements"
         case .events: "Events"
         case .eventReminders: "Event reminders"
@@ -243,6 +269,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         case .newPosts: "Posts in the main feed."
         case .replies: "Replies to your posts and to conversations you've joined."
         case .cohortPosts: "Posts in your cohort's private space."
+        case .councilPosts: "Posts in the Council's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
         case .events: "New events for you, and changes to them."
         case .eventReminders: "A nudge to RSVP, then a reminder the day before and an hour before."

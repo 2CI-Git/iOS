@@ -38,8 +38,17 @@ final class AppStore: ObservableObject {
         let pool = permissions.contains(.cohortReadAll)
             ? members.flatMap(\.allCohorts)
             : currentMember?.allCohorts ?? []
-        return Set(pool).sorted { $0.number > $1.number }
+        var spaces = Set(pool).sorted { $0.number > $1.number }
+        // The Council's space comes last: for Council members, and for
+        // admins looking in.
+        if let councilSpace, permissions.contains(.cohortReadAll) || currentMember?.role == .council {
+            spaces.append(councilSpace)
+        }
+        return spaces
     }
+
+    /// The Council's private space, or nil on a database without migration 0023.
+    @Published private(set) var councilSpace: CohortSummary?
 
     func viewCohort(_ summary: CohortSummary) {
         guard viewableCohorts.contains(summary) else { return }
@@ -215,6 +224,7 @@ final class AppStore: ObservableObject {
             "member_profile_id": "eq.\(profileID.uuidString.lowercased())"
         ])
         async let permissionRows = client.rpc("my_permissions", as: [String].self)
+        async let council = loadCouncilSpace()
 
         let phones = Dictionary(uniqueKeysWithValues: try await phoneRows.map { ($0.memberProfileId, $0) })
         let loadedMembers = try await profileRows.map { Member(row: $0, phone: phones[$0.id]) }
@@ -232,6 +242,7 @@ final class AppStore: ObservableObject {
         members = loadedMembers
         currentMember = me
         permissions = Set(try await permissionRows.compactMap(Permission.init(rawValue:)))
+        councilSpace = await council
         feedPosts = posts.filter { $0.cohortID == nil }
         allCohortPosts = posts.filter { $0.cohortID != nil }
         // Stay on the cohort they were looking at across refreshes. Otherwise
@@ -243,7 +254,24 @@ final class AppStore: ObservableObject {
         }
         challengeOptions = try await labelRows.map { AffinityLabel(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
         goalOptions = try await goalRows.map { Goal(id: $0.id, name: $0.name, sortOrder: $0.sortOrder) }
-        preferences = PushTopic.allCases.map { NotificationPreference(topic: $0, isEnabled: savedPreferences[$0] ?? true) }
+        preferences = PushTopic.allCases.filter { $0.applies(to: me.role) }
+            .map { NotificationPreference(topic: $0, isEnabled: savedPreferences[$0] ?? true) }
+    }
+
+    /// The Council's space (migration 0023). Members can read the row; the
+    /// sample network has none. nil if it isn't there or the column isn't.
+    private func loadCouncilSpace() async -> CohortSummary? {
+        do {
+            let rows = try await client.select([CouncilRow].self, from: "cohorts", query: [
+                "select": "id,emoji",
+                "kind": "eq.council",
+                "limit": "1"
+            ])
+            return rows.first.map { CohortSummary.council(id: $0.id, emoji: $0.emoji ?? "") }
+        } catch {
+            print("[2CI] No Council space: \(error)")
+            return nil
+        }
     }
 
     // MARK: - Posts
@@ -642,6 +670,14 @@ final class AppStore: ObservableObject {
             allCohortPosts = []
         }
         if ScreenshotMode.hasNoCohort { cohort = nil }
+        if ScreenshotMode.is("council") {
+            // Nora (Council) looking at the Council's space.
+            members = roster + [demo.councilGuest()]
+            currentMember = roster[4]
+            councilSpace = MockDataStore.council
+            cohort = MockDataStore.council
+            allCohortPosts += demo.councilPosts()
+        }
         if ScreenshotMode.is("events-booked") {
             let start = Calendar.current.date(byAdding: .day, value: 6, to: .now).map { Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: $0)! } ?? .now
             oneOnOnes = [OneOnOne(id: "demo", startsAt: start, endsAt: start.addingTimeInterval(3_600), joinURL: URL(string: "https://zoom.us/j/1"), rescheduleURL: URL(string: "https://calendly.com/reschedulings/demo"))]
@@ -692,6 +728,11 @@ private struct ProfileRow: Decodable {
     struct CohortLink: Decodable { let cohorts: CohortRow? }
     struct LabelLink: Decodable { let affinityLabels: LabelRow? }
     struct GoalLink: Decodable { let goals: GoalRow? }
+}
+
+private struct CouncilRow: Decodable {
+    let id: UUID
+    let emoji: String?
 }
 
 private struct CohortRow: Decodable {

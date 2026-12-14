@@ -122,6 +122,38 @@ struct MockDataStore {
         ]
     }
 
+    /// The Council's space in the demo (migration 0023).
+    static let council = CohortSummary.council(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000cc")!)
+
+    /// A second Council member, for the Council screenshot only.
+    func councilGuest() -> Member {
+        Member(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!,
+            name: "Theo Grant", role: .council, title: "Former CFO", company: "Ridgeline Partners",
+            city: "Denver", state: "CO", cohort: Self.denver, function: "Finance",
+            challenges: [challenges[5]], goals: [],
+            email: "theo@example.com", phone: "(303) 555-0164", onboardingCompletedAt: Date()
+        )
+    }
+
+    /// Demo posts in the Council's space.
+    func councilPosts() -> [FeedPost] {
+        let roster = members()
+        let theo = councilGuest()
+        let now = Date()
+        return [
+            FeedPost(
+                id: UUID(), author: theo, kind: .prompt,
+                title: "Who should we bring in for Charlotte?",
+                body: "Cohort 5 is in February. I have two operators in mind for the closing dinner. Anyone else we should ask?",
+                cohortID: Self.council.id, createdAt: now.addingTimeInterval(-6_000),
+                replies: [
+                    FeedReply(id: UUID(), author: roster[4], body: "One name from me. I'll send it to you directly.", createdAt: now.addingTimeInterval(-4_200))
+                ]
+            )
+        ]
+    }
+
     func cohortPosts() -> [FeedPost] {
         let roster = members()
         return [

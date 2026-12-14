@@ -91,7 +91,7 @@ struct FeedDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh() }
         .background(AppTheme.pageBackground)
-        .navigationTitle(post.cohortID == nil ? "Post" : "Cohort post")
+        .navigationTitle(post.cohortID == nil ? "Post" : post.cohortID == store.councilSpace?.id ? "Council post" : "Cohort post")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
