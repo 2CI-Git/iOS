@@ -170,6 +170,7 @@ struct FeedReply: Identifiable, Hashable {
     var body: String
     let createdAt: Date
     var isEdited = false
+    var reactions: [FeedReaction] = []
 
     var timestamp: String { RelativeTime.label(for: createdAt) }
 }
@@ -185,6 +186,7 @@ struct FeedPost: Identifiable, Hashable {
     let createdAt: Date
     var isEdited = false
     var replies: [FeedReply]
+    var reactions: [FeedReaction] = []
 
     var timestamp: String { RelativeTime.label(for: createdAt) }
 }
@@ -194,6 +196,7 @@ struct FeedPost: Identifiable, Hashable {
 enum PushTopic: String, CaseIterable, Identifiable {
     case newPosts = "new_posts"
     case replies
+    case reactions
     case cohortPosts = "cohort_posts"
     case announcements
     case events
@@ -216,7 +219,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .newPosts, .replies, .cohortPosts: .conversation
+        case .newPosts, .replies, .reactions, .cohortPosts: .conversation
         case .announcements: .fromMark
         case .events, .eventReminders, .polls: .events
         case .newMembers, .whatYouMissed, .oneOnOnes: .network
@@ -227,6 +230,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         switch self {
         case .newPosts: "New posts"
         case .replies: "Replies"
+        case .reactions: "Reactions"
         case .cohortPosts: "Cohort posts"
         case .announcements: "Announcements"
         case .events: "Events"
@@ -242,6 +246,7 @@ enum PushTopic: String, CaseIterable, Identifiable {
         switch self {
         case .newPosts: "Posts in the main feed."
         case .replies: "Replies to your posts and to conversations you've joined."
+        case .reactions: "When people react to your posts and replies. Bundled into one, a few times a day at most."
         case .cohortPosts: "Posts in your cohort's private space."
         case .announcements: "Network-wide news. Rare, and worth knowing."
         case .events: "New events for you, and changes to them."
