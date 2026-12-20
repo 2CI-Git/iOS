@@ -39,6 +39,7 @@
 		1A2B3C4D5E6F708192A0B0E4 /* LinkedInPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */; };
 		1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */; };
 		1A2B3C4D5E6F708192A0B0E6 /* TimePolls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E6 /* TimePolls.swift */; };
+		2C1EAC710000000000000B01 /* Reactions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1EAC710000000000000A01 /* Reactions.swift */; };
 		1A2B3C4D5E6F708192A0B023 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A025 /* Feedback.swift */; };
 		1A2B3C4D5E6F708192A0B0E7 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0E7 /* Typography.swift */; };
 		1A2B3C4D5E6F708192A0B0F0 /* Montserrat-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A0A0F0 /* Montserrat-Medium.ttf */; };
@@ -85,6 +86,7 @@
 		1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedInPhoto.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPreview.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A0E6 /* TimePolls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimePolls.swift; sourceTree = "<group>"; };
+		2C1EAC710000000000000A01 /* Reactions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reactions.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TwoCi.entitlements; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A025 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F708192A0A0E7 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
@@ -139,6 +141,7 @@
 				1A2B3C4D5E6F708192A0A0E4 /* LinkedInPhoto.swift */,
 				1A2B3C4D5E6F708192A0A0E5 /* LinkPreview.swift */,
 				1A2B3C4D5E6F708192A0A0E6 /* TimePolls.swift */,
+				2C1EAC710000000000000A01 /* Reactions.swift */,
 				1A2B3C4D5E6F708192A0A027 /* TwoCi.entitlements */,
 				1A2B3C4D5E6F708192A0A023 /* AppStore.swift */,
 				1A2B3C4D5E6F708192A0A008 /* Models.swift */,
@@ -298,6 +301,7 @@
 				1A2B3C4D5E6F708192A0B0E4 /* LinkedInPhoto.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E5 /* LinkPreview.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E6 /* TimePolls.swift in Sources */,
+				2C1EAC710000000000000B01 /* Reactions.swift in Sources */,
 				1A2B3C4D5E6F708192A0B0E7 /* Typography.swift in Sources */,
 				1A2B3C4D5E6F708192A0B021 /* AppStore.swift in Sources */,
 				1A2B3C4D5E6F708192A0B006 /* Models.swift in Sources */,

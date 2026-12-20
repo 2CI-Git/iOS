@@ -188,17 +188,31 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Posts with their replies and reactions. Before the reactions table
+    /// exists on the server (migration 0024), loads them without.
+    private func selectPosts() async throws -> [PostRow] {
+        func query(_ reactions: String) -> [String: String] {
+            [
+                "select": "id,author_profile_id,type,title,body,cohort_id,created_at,updated_at\(reactions),feed_replies(id,author_profile_id,body,created_at,updated_at\(reactions))",
+                "order": "created_at.desc",
+                "feed_replies.order": "created_at.asc",
+                "limit": "200"
+            ]
+        }
+        do {
+            return try await client.select([PostRow].self, from: "feed_posts", query: query(",feed_reactions(kind,member_profile_id,created_at)"))
+        } catch {
+            print("[2CI] Loading posts without reactions: \(error)")
+            return try await client.select([PostRow].self, from: "feed_posts", query: query(""))
+        }
+    }
+
     private func reload(profileID: UUID) async throws {
         async let profileRows = selectProfiles()
         async let phoneRows = client.select([PhoneRow].self, from: "member_phones", query: [
             "select": "member_profile_id,phone_number,hide_phone"
         ])
-        async let postRows = client.select([PostRow].self, from: "feed_posts", query: [
-            "select": "id,author_profile_id,type,title,body,cohort_id,created_at,updated_at,feed_replies(id,author_profile_id,body,created_at,updated_at)",
-            "order": "created_at.desc",
-            "feed_replies.order": "created_at.asc",
-            "limit": "200"
-        ])
+        async let postRows = selectPosts()
         async let labelRows = client.select([LabelRow].self, from: "affinity_labels", query: [
             "select": "id,name,family,sort_order",
             "is_active": "eq.true",
@@ -360,7 +374,7 @@ final class AppStore: ObservableObject {
         canEdit(reply) || can(.feedModerate)
     }
 
-    private func mutatePost(_ id: UUID, _ change: (inout FeedPost) -> Void) {
+    func mutatePost(_ id: UUID, _ change: (inout FeedPost) -> Void) {
         if let index = feedPosts.firstIndex(where: { $0.id == id }) {
             change(&feedPosts[index])
         }
@@ -738,6 +752,23 @@ private struct PostRow: Decodable {
     let createdAt: Date
     let updatedAt: Date
     let feedReplies: [ReplyRow]?
+    let feedReactions: [ReactionRow]?
+}
+
+private struct ReactionRow: Decodable {
+    let kind: String
+    let memberProfileId: UUID
+    let createdAt: Date
+}
+
+private extension Array where Element == ReactionRow {
+    /// Only reactions from members on screen, so every count has names.
+    func reactions(members: [UUID: Member]) -> [FeedReaction] {
+        compactMap { row in
+            guard let kind = ReactionKind(rawValue: row.kind), members[row.memberProfileId] != nil else { return nil }
+            return FeedReaction(kind: kind, memberID: row.memberProfileId, createdAt: row.createdAt)
+        }
+    }
 }
 
 private struct ReplyRow: Decodable {
@@ -746,6 +777,7 @@ private struct ReplyRow: Decodable {
     let body: String
     let createdAt: Date
     let updatedAt: Date
+    let feedReactions: [ReactionRow]?
 }
 
 private struct PreferenceRow: Decodable {
@@ -809,22 +841,24 @@ private extension FeedPost {
                     author: replyAuthor,
                     body: reply.body,
                     createdAt: reply.createdAt,
-                    isEdited: reply.updatedAt.timeIntervalSince(reply.createdAt) > 5
+                    isEdited: reply.updatedAt.timeIntervalSince(reply.createdAt) > 5,
+                    reactions: (reply.feedReactions ?? []).reactions(members: members)
                 )
-            }
+            },
+            reactions: (row.feedReactions ?? []).reactions(members: members)
         )
     }
 }
 
 extension FeedPost {
     func withAuthor(_ author: Member) -> FeedPost {
-        FeedPost(id: id, author: author, kind: kind, title: title, body: body, cohortID: cohortID, createdAt: createdAt, isEdited: isEdited, replies: replies)
+        FeedPost(id: id, author: author, kind: kind, title: title, body: body, cohortID: cohortID, createdAt: createdAt, isEdited: isEdited, replies: replies, reactions: reactions)
     }
 }
 
 extension FeedReply {
     func withAuthor(_ author: Member) -> FeedReply {
-        FeedReply(id: id, author: author, body: body, createdAt: createdAt, isEdited: isEdited)
+        FeedReply(id: id, author: author, body: body, createdAt: createdAt, isEdited: isEdited, reactions: reactions)
     }
 }
 
