@@ -111,13 +111,21 @@ struct ComposePostView: View {
         }
     }
 
+    /// Posting into the Council's space rather than a cohort's.
+    private var isCouncil: Bool {
+        guard let id = destination.cohortID else { return false }
+        return store.councilSpace?.id == id
+    }
+
     private var navigationTitle: String {
         if editingPost != nil { return "Edit post" }
-        return destination == .feed ? "New post" : "Post to your cohort"
+        if destination == .feed { return "New post" }
+        return isCouncil ? "Post to the Council" : "Post to your cohort"
     }
 
     private var bodyPlaceholder: String {
-        destination == .feed ? "What do you want to share with the network?" : "Only your cohort will see this."
+        if destination == .feed { return "What do you want to share with the network?" }
+        return isCouncil ? "Only the Council will see this." : "Only your cohort will see this."
     }
 
     private var kindHint: String {
