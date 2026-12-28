@@ -159,40 +159,52 @@ struct FeedPostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PostAuthorHeader(post: post, avatarSize: 48)
+            VStack(alignment: .leading, spacing: 14) {
+                PostAuthorHeader(post: post, avatarSize: 48)
 
-            if post.kind == .announcement || post.kind == .prompt {
-                LabelChip(text: post.kind.rawValue, isSelected: true)
-            }
+                if post.kind == .announcement || post.kind == .prompt {
+                    LabelChip(text: post.kind.rawValue, isSelected: true)
+                }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(post.title)
-                    .font(.display(size: 17, .bold, relativeTo: .headline))
-                    .foregroundStyle(AppTheme.ink)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(post.title)
+                        .font(.display(size: 17, .bold, relativeTo: .headline))
+                        .foregroundStyle(AppTheme.ink)
 
-                let shortBody = PostLinks.trimmingTrailingLink(post.body)
-                if !shortBody.isEmpty {
-                    Text(shortBody)
-                        .font(.reading(.subheadline))
-                        .lineSpacing(2)
-                        .foregroundStyle(AppTheme.ink.opacity(0.82))
-                        .lineLimit(6)
-                        .fixedSize(horizontal: false, vertical: true)
+                    let shortBody = PostLinks.trimmingTrailingLink(post.body)
+                    if !shortBody.isEmpty {
+                        Text(shortBody)
+                            .font(.reading(.subheadline))
+                            .lineSpacing(2)
+                            .foregroundStyle(AppTheme.ink.opacity(0.82))
+                            .lineLimit(6)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if let link = PostLinks.firstURL(in: post.body) {
+                    LinkPreviewCard(url: link)
                 }
             }
+            .accessibilityElement(children: .combine)
 
-            if let link = PostLinks.firstURL(in: post.body) {
-                LinkPreviewCard(url: link)
+            // Reactions are their own buttons inside the card's link; the
+            // rest of the card still opens the post.
+            HStack(alignment: .top, spacing: 12) {
+                ReactionBar(target: .post(post.id))
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                    Text(replyCountLabel)
+                    Image(systemName: "arrow.up.forward")
+                        .padding(.leading, 2)
+                }
+                .font(.display(.subheadline, .semibold))
+                .foregroundStyle(AppTheme.strong)
+                .frame(height: 30)
+                .fixedSize()
+                .accessibilityElement(children: .combine)
             }
-
-            HStack(spacing: 10) {
-                Image(systemName: "bubble.left.and.bubble.right")
-                Text(replyCountLabel)
-                Spacer()
-                Image(systemName: "arrow.up.forward")
-            }
-            .font(.display(.subheadline, .semibold))
-            .foregroundStyle(AppTheme.strong)
             .padding(.top, 4)
         }
         .cardStyle()
@@ -203,7 +215,6 @@ struct FeedPostCard: View {
                     .frame(width: 4)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var replyCountLabel: String {

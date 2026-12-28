@@ -100,7 +100,14 @@ struct MockDataStore {
                 body: "Drucker's take on what effective executives actually do still holds up. The chapter on contribution is the one I keep coming back to.\n\nhttps://en.wikipedia.org/wiki/The_Effective_Executive",
                 cohortID: nil, createdAt: now.addingTimeInterval(-5_400),
                 replies: [
-                    FeedReply(id: UUID(), author: roster[1], body: "Same. I reread it every January. There's a good summary at https://en.wikipedia.org/wiki/Peter_Drucker too.", createdAt: now.addingTimeInterval(-4_800))
+                    FeedReply(id: UUID(), author: roster[1], body: "Same. I reread it every January. There's a good summary at https://en.wikipedia.org/wiki/Peter_Drucker too.", createdAt: now.addingTimeInterval(-4_800),
+                              reactions: [FeedReaction(kind: .clap, memberID: roster[3].id, createdAt: now.addingTimeInterval(-4_500))])
+                ],
+                reactions: [
+                    FeedReaction(kind: .idea, memberID: roster[2].id, createdAt: now.addingTimeInterval(-5_200)),
+                    FeedReaction(kind: .idea, memberID: roster[1].id, createdAt: now.addingTimeInterval(-5_000)),
+                    FeedReaction(kind: .clap, memberID: roster[0].id, createdAt: now.addingTimeInterval(-4_900)),
+                    FeedReaction(kind: .idea, memberID: roster[4].id, createdAt: now.addingTimeInterval(-4_700))
                 ]
             ),
             FeedPost(
@@ -109,8 +116,22 @@ struct MockDataStore {
                 body: "One prompt for the week: what's the hard conversation sitting on your calendar, and what would make it cleaner by Friday?",
                 cohortID: nil, createdAt: now.addingTimeInterval(-7_200),
                 replies: [
-                    FeedReply(id: UUID(), author: roster[3], body: "Mine is with a founder-led account that needs to hear no. I keep trying to make the no sound like a maybe.", createdAt: now.addingTimeInterval(-5_000)),
-                    FeedReply(id: UUID(), author: roster[4], body: "Name the risk directly before offering the path forward. Most people can handle clear faster than careful.", createdAt: now.addingTimeInterval(-4_000))
+                    FeedReply(id: UUID(), author: roster[3], body: "Mine is with a founder-led account that needs to hear no. I keep trying to make the no sound like a maybe.", createdAt: now.addingTimeInterval(-5_000),
+                              reactions: [
+                                  FeedReaction(kind: .raise, memberID: roster[2].id, createdAt: now.addingTimeInterval(-4_900)),
+                                  FeedReaction(kind: .laugh, memberID: roster[0].id, createdAt: now.addingTimeInterval(-4_800))
+                              ]),
+                    FeedReply(id: UUID(), author: roster[4], body: "Name the risk directly before offering the path forward. Most people can handle clear faster than careful.", createdAt: now.addingTimeInterval(-4_000),
+                              reactions: [
+                                  FeedReaction(kind: .idea, memberID: roster[3].id, createdAt: now.addingTimeInterval(-3_800)),
+                                  FeedReaction(kind: .idea, memberID: roster[1].id, createdAt: now.addingTimeInterval(-3_700)),
+                                  FeedReaction(kind: .clap, memberID: roster[2].id, createdAt: now.addingTimeInterval(-3_600))
+                              ])
+                ],
+                reactions: [
+                    FeedReaction(kind: .raise, memberID: roster[0].id, createdAt: now.addingTimeInterval(-6_800)),
+                    FeedReaction(kind: .heart, memberID: roster[4].id, createdAt: now.addingTimeInterval(-6_500)),
+                    FeedReaction(kind: .raise, memberID: roster[3].id, createdAt: now.addingTimeInterval(-6_000))
                 ]
             ),
             FeedPost(

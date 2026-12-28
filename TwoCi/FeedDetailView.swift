@@ -57,6 +57,8 @@ struct FeedDetailView: View {
                     if let link = PostLinks.firstURL(in: post.body) {
                         LinkPreviewButton(url: link)
                     }
+
+                    ReactionBar(target: .post(post.id))
                 }
                 .cardStyle()
 
@@ -72,7 +74,7 @@ struct FeedDetailView: View {
                             .padding(.vertical, 8)
                     } else {
                         ForEach(post.replies) { reply in
-                            ReplyRow(reply: reply)
+                            ReplyRow(reply: reply, postID: post.id)
                                 .contextMenu { replyMenu(reply, in: post) }
                                 .transition(.opacity.combined(with: .move(edge: .bottom)))
                         }
@@ -254,6 +256,7 @@ struct FeedDetailView: View {
 
 private struct ReplyRow: View {
     let reply: FeedReply
+    let postID: UUID
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -276,6 +279,9 @@ private struct ReplyRow: View {
                     .foregroundStyle(AppTheme.ink.opacity(0.84))
                     .tint(AppTheme.accent)
                     .fixedSize(horizontal: false, vertical: true)
+
+                ReactionBar(target: .reply(reply.id, inPost: postID), isCompact: true)
+                    .padding(.top, 4)
             }
 
             Spacer(minLength: 0)

@@ -34,7 +34,7 @@ enum ScreenshotMode {
     /// A sheet opened over the tab, for screens that are normally pushed or
     /// presented.
     enum Sheet: String, Identifiable {
-        case post, member, settings, edit, compose, feedback, refer
+        case post, member, settings, edit, compose, feedback, refer, reactions
         case postLink = "post-link"
         var id: String { rawValue }
     }

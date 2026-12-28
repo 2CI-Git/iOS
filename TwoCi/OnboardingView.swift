@@ -179,6 +179,7 @@ struct OnboardingView: View {
         switch topic {
         case .newPosts: "text.bubble.fill"
         case .replies: "arrowshape.turn.up.left.fill"
+        case .reactions: "face.smiling.inverse"
         case .cohortPosts: "lock.fill"
         case .councilPosts: "building.columns.fill"
         case .announcements: "megaphone.fill"

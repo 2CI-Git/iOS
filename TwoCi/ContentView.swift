@@ -224,6 +224,10 @@ extension ContentView {
             FeedbackView(screen: "Feed", source: .menu)
         case .refer:
             ReferSheet()
+        case .reactions:
+            if let post = store.feedPosts.first(where: { $0.reactions.people.count > 2 }) {
+                ReactionsSheet(target: .post(post.id))
+            }
         }
     }
 }
