@@ -659,7 +659,10 @@ struct OneOnOneCard: View {
                     }
                     .font(.display(.subheadline, .semibold))
                 } else {
-                    Text("A coaching session, just you and Mark. Pick a time that works.")
+                    // Council members book a meeting; coaching is for members.
+                    Text(store.currentMember?.role == .council
+                        ? "A meeting, just you and Mark. Pick a time that works."
+                        : "A coaching session, just you and Mark. Pick a time that works.")
                         .font(.reading(.subheadline))
                         .foregroundStyle(AppTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -727,12 +730,14 @@ extension AppStore {
             ])
             async let settingRows = client.select([SettingRow].self, from: "app_settings", query: [
                 "select": "key,value",
-                "key": "eq.one_on_one_booking_url"
+                // The server returns only the link for the member's role.
+                "key": "in.(one_on_one_booking_url,one_on_one_council_url)"
             ])
             events = try await eventRows.compactMap(NetworkEvent.init(row:))
             oneOnOnes = try await oneOnOneRows.map(OneOnOne.init(row:))
             noteOneOnOnes()
-            bookingURL = try await settingRows.first.flatMap { URL(string: $0.value) }
+            let bookingKey = currentMember?.role == .council ? "one_on_one_council_url" : "one_on_one_booking_url"
+            bookingURL = try await settingRows.first { $0.key == bookingKey }.flatMap { URL(string: $0.value) }
         } catch {
             print("[2CI] Events not loaded: \(error)")
         }

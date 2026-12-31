@@ -69,7 +69,8 @@ final class AppStore: ObservableObject {
     @Published var referralSlug: String?
     /// A good moment to suggest a referral (see Referrals.swift).
     @Published var referralMoment: ReferralMoment?
-    /// Mark's Calendly page for member 1:1s, from the portal's settings.
+    /// Mark's Calendly page for 1:1s, from the portal's settings. Council
+    /// members get a different page (a meeting) from everyone else (coaching).
     @Published var bookingURL: URL?
     /// An event to open, set when a notification is tapped.
     @Published var requestedEvent: UUID?
@@ -691,6 +692,11 @@ final class AppStore: ObservableObject {
             councilSpace = MockDataStore.council
             cohort = MockDataStore.council
             allCohortPosts += demo.councilPosts()
+        }
+        if ScreenshotMode.is("events-council") {
+            members = roster
+            currentMember = roster[4]
+            bookingURL = URL(string: "https://calendly.com/mark-zvgg/introduction")
         }
         if ScreenshotMode.is("events-booked") {
             let start = Calendar.current.date(byAdding: .day, value: 6, to: .now).map { Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: $0)! } ?? .now
