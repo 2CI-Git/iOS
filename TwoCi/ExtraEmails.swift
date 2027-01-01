@@ -98,7 +98,7 @@ struct EmailsSection: View {
             Text("Your emails")
                 .formHeaderStyle()
         } footer: {
-            Text("Add a work or personal address you use with 2CI. Members see confirmed emails on your profile, and coaching sessions you book with them show up in Events. You always sign in with your main email.")
+            Text("Add a work or personal address you use with 2CI. Members see confirmed emails on your profile, and time you book with Mark using them shows up in Events. You always sign in with your main email.")
                 .formFooterStyle()
         }
         .listRowBackground(AppTheme.cardBackground)
